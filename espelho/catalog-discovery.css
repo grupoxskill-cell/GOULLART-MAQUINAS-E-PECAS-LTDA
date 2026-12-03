@@ -32,3 +32,32 @@ body.goullart-storefront .area-page-content>.catalog-discovery{width:100%;max-wi
  body.goullart-storefront .catalog-discovery #search{flex-basis:100%;width:100%}
  body.goullart-storefront .catalog-discovery button{flex:1 1 100px}
 }
+
+
+/* Ajustes solicitados: vitrine mais limpa e foco no banner e nas categorias. */
+body.goullart-storefront .mobile-dock{display:none!important}
+body.goullart-storefront #catalog-discovery{display:none!important}
+body.goullart-storefront .hero-offers-position{display:none!important}
+body.approved-layout .hero.hero-with-video{grid-template-columns:minmax(0,1fr)!important}
+body.approved-layout .hero-video-stage{display:none!important}
+body.approved-layout .hero-offers{width:100%;max-width:none}
+body.approved-layout .hero-offers-viewport{width:100%;border-radius:14px}
+body.approved-layout .hero-offer>a{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+body.approved-layout .hero-offer-photo,
+body.approved-layout .hero-offer-photo img{height:clamp(230px,34vw,420px);min-height:230px}
+body.approved-layout .machine-type-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){
+ body.approved-layout .machine-type-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ body.approved-layout .machine-type-card{min-height:132px;padding:10px;gap:10px}
+ body.approved-layout .machine-type-card strong{font-size:clamp(10px,2vw,14px);line-height:1.15}
+ body.approved-layout .machine-type-card svg{width:100%;height:48px}
+ body.approved-layout .machine-type-arrow{right:7px;top:6px;font-size:16px}
+ body.approved-layout .hero-offer>a{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ body.approved-layout .hero-offer-photo,
+ body.approved-layout .hero-offer-photo img{height:clamp(180px,36vw,250px);min-height:180px}
+}
+@media(max-width:430px){
+ body.approved-layout .machine-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.approved-layout .machine-type-card{min-height:145px;padding:14px}
+ body.approved-layout .machine-type-card strong{font-size:15px}
+}
