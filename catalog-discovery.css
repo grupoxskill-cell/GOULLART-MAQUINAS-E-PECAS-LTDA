@@ -61,3 +61,30 @@ body.approved-layout .machine-type-grid{grid-template-columns:repeat(4,minmax(0,
  body.approved-layout .machine-type-card{min-height:145px;padding:14px}
  body.approved-layout .machine-type-card strong{font-size:15px}
 }
+
+
+/* Correções finais de escopo para a home mobile e desktop. */
+body.goullart-storefront .catalog-discovery{display:none!important}
+body.goullart-storefront .mobile-dock{display:none!important}
+body.goullart-storefront .hero-offers-position{display:none!important}
+body.approved-layout .hero.hero-with-video{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+body.approved-layout .hero-video-stage{display:none!important}
+body.approved-layout .hero-offers{width:100%!important;max-width:none!important}
+body.approved-layout .hero-offers-viewport{width:100%!important;max-width:none!important}
+body.approved-layout .hero-offers-controls{justify-content:flex-end}
+body.approved-layout .machine-type-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+@media(max-width:700px){
+ body.approved-layout .machine-type-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}
+ body.approved-layout .machine-type-card{min-width:0!important;min-height:112px!important;padding:7px 5px!important;gap:6px!important}
+ body.approved-layout .machine-type-card strong{font-size:clamp(9px,2.35vw,12px)!important;line-height:1.12!important;overflow-wrap:anywhere}
+ body.approved-layout .machine-type-count{font-size:clamp(8px,1.9vw,10px)!important;line-height:1.1!important}
+ body.approved-layout .goullart-category-cover{width:100%!important;height:clamp(54px,15vw,90px)!important}
+ body.approved-layout .hero-offer>a{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important}
+ body.approved-layout .hero-offer-photo,
+ body.approved-layout .hero-offer-photo img{height:clamp(190px,40vw,280px)!important;min-height:190px!important}
+}
+@media(max-width:380px){
+ body.approved-layout .machine-type-grid{gap:5px!important}
+ body.approved-layout .machine-type-card{padding:5px 3px!important}
+ body.approved-layout .machine-type-card strong{font-size:9px!important}
+}
