@@ -98,6 +98,17 @@ test('número solto antes de celular sem DDD não vira modelo (achado do Codex, 
   assert.equal(trechoDaMaquina('Trator Valtra BM 125 62 98123 4567'), 'Trator Valtra BM 125');
 });
 
+test('celular sem DDD com o nono dígito solto (9 9999 8888) não deixa o número antes virar modelo (achado do Codex, P2)', () => {
+  for (const l of ['Escavadeira Cat 3232 9 9999 8888', 'Escavadeira Cat 3232 9 9999-8888', 'Escavadeira Cat 3232 9 99998888', 'Escavadeira Cat 3232 9 9999 8888 2018']) {
+    assert.doesNotMatch(trechoDaMaquina(l), /3232|9999|8888/, l);
+    assert.doesNotMatch(lerAnuncio(`${l}\nAno 2018\nR$ 250.000\nGoiânia - GO`).titulo, /3232|9999|8888/, l);
+  }
+  // Ano ou unidade de medida depois do "9 + 4 + 4" mostram que não é telefone: o modelo continua valendo.
+  assert.equal(trechoDaMaquina('Escavadeira Cat 320 9 5000 3500 horas'), 'Escavadeira Cat 320');
+  assert.equal(trechoDaMaquina('Trator Valtra BM 125 9 2018'), 'Trator Valtra BM 125');
+  assert.equal(trechoDaMaquina('Trator Massey Ferguson 4283 9 5400 3500 horas'), 'Trator Massey Ferguson 4283');
+});
+
 test('valores citados: só o número colado a palavra de valor conta; o modelo da mesma linha fica', () => {
   const k = (t) => lerAnuncio(`${t}\nAno 2012\nGoiânia - GO`).titulo;
   assert.equal(k('Caminhão VW 1620 por 185 mil'), 'Caminhão VW 1620');
