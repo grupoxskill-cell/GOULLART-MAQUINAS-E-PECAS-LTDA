@@ -95,3 +95,49 @@ test('número solto antes de celular sem DDD não vira modelo (achado do Codex, 
   assert.equal(trechoDaMaquina('Caminhão VW 1620 3321 - 4567'), 'Caminhão VW 1620');
   assert.equal(trechoDaMaquina('Trator Valtra BM 125 62 98123 4567'), 'Trator Valtra BM 125');
 });
+
+test('valores citados: só o número colado a palavra de valor conta; o modelo da mesma linha fica', () => {
+  const k = (t) => lerAnuncio(`${t}\nAno 2012\nGoiânia - GO`).titulo;
+  assert.equal(k('Caminhão VW 1620 por 185 mil'), 'Caminhão VW 1620');
+  assert.equal(k('Caminhão VW 1620 por R$ 185.000'), 'Caminhão VW 1620');
+  assert.equal(k('Caminhão Mercedes-Benz 1620 12x de 5.000'), 'Caminhão Mercedes-Benz 1620');
+  assert.equal(k('Motoniveladora Caterpillar 140K 380'), 'Motoniveladora Caterpillar 140K');
+  assert.equal(k('Pá carregadeira Cat 950K'), 'Pá carregadeira Cat 950K');
+  // O que é preço continua fora: sem "R$", com "mil", "neg" ou "à vista".
+  assert.equal(k('Escavadeira Hyundai 250 neg'), 'Escavadeira Hyundai');
+  assert.equal(k('Caminhão VW 185 mil'), 'Caminhão VW');
+  assert.equal(k('Caminhão VW 185 à vista'), 'Caminhão VW');
+});
+
+test('emoji de pessoa/telefone/mensagem marca contato: a linha é cortada dali ou descartada', () => {
+  const a = base('Escavadeira Cat 320D 📞 Carlos 62 98888-7777', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+  assert.equal(a.titulo, E);
+  assert.doesNotMatch(JSON.stringify(a), /carlos|98888|7777/i);
+  const b = base('👤 Carlos Machado - MG', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+  assert.equal(b.titulo, E);
+  assert.equal(b.cidadePublica, 'Goiânia - GO');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', '💬 Zé Doca - MA').cidadePublica, '');
+});
+
+test('horário de atendimento ou de visita não vira horímetro', () => {
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', 'Atendimento das 8 às 18 h').horas, '');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', 'Visita até 17h').horas, '');
+  assert.equal(base(E, 'Ano 2018', 'Horímetro 3500', 'R$ 250.000', 'Goiânia - GO', 'Visita até 17h').horas, '3500 h');
+});
+
+test('troca/compra em outras palavras ("pega troca", "tenho também", "aceita", "na troca") não vira título', () => {
+  for (const linha of ['Escavadeira Cat 320D pega troca em caminhão', 'Escavadeira Cat 320D aceita troca em caminhão', 'Escavadeira Cat 320D na troca pego trator']) {
+    assert.equal(base(linha, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E, linha);
+  }
+  for (const topo of ['Tenho também Cat 330', 'Veja também Cat 330', 'Compramos Cat 330', 'Procura-se Cat 330', 'Busco Cat 330', 'Quero comprar Cat 330', 'Outras ofertas Cat 330']) {
+    const a = base(topo, E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+    assert.equal(a.titulo, E, topo);
+  }
+});
+
+test('despedida ("Att", "Abraço", "Obrigado") antes do nome não vira cidade pública', () => {
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Att Carlos Machado - MG').cidadePublica, '');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Abraço, Carlos Machado - MG').cidadePublica, '');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Obrigado Carlos Machado - MG').cidadePublica, '');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Machado - MG').cidadePublica, 'Machado - MG');
+});

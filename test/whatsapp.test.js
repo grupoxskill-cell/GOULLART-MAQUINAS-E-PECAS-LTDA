@@ -183,6 +183,7 @@ test('anúncio encaminhado pelo aprovador vira oferta e a foto vai com o código
   assert.equal(msg.to, APROVADOR);
   codigo = /SIM (RADAR-\d{6}-\d{2})/.exec(msg.image.caption)[1];
   assert.match(msg.image.caption, /Origem R\$ 250\.000 · Site R\$ 270\.000/);
+  assert.match(msg.image.caption.split('\n')[0], /· Goiânia - GO$/, 'a legenda mostra a cidade que o site vai mostrar');
   const [item] = await deere2018();
   assert.equal(item.codigo, codigo);
   assert.ok(item.precoMercado > 300000, 'referência de mercado não foi guardada');
