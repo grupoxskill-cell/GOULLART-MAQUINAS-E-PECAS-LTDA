@@ -361,3 +361,12 @@ test('rótulo de cidade com separador ("Local - X/UF", "Cidade - X - UF") e vari
   assert.equal(cidade('Cidade Ocidental - GO'), 'Cidade Ocidental - GO');
   assert.equal(cidade('Cidade: Cidade Ocidental - GO'), 'Cidade Ocidental - GO');
 });
+
+test('"a combinar" depois de número puro é preço, e duas cidades na mesma linha deixam a cidade em branco (achados do Codex)', () => {
+  assert.equal(trechoDaMaquina('Caminhão VW Cargo 250 a combinar'), 'Caminhão VW');
+  assert.equal(trechoDaMaquina('Caminhão VW Cargo 250 à vista'), 'Caminhão VW');
+  assert.equal(trechoDaMaquina('Escavadeira Cat 320D a combinar'), E);
+  assert.equal(base(E, 'Ano 2015', 'R$ 250.000', 'Goiânia | Rio Verde - GO').cidadePublica, '');
+  assert.equal(base(E, 'Ano 2015', 'R$ 250.000', 'Pereira Máquinas - Goiânia/GO').cidadePublica, 'Goiânia - GO');
+  assert.equal(base(E, 'Ano 2015', 'R$ 250.000', 'Rio Verde, Rio Verde - GO').cidadePublica, 'Rio Verde - GO');
+});
