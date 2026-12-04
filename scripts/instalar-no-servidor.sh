@@ -281,7 +281,8 @@ BKP
   cat > "$CRON_FILE" <<CRON
 # Atualiza o site e o ADM da GOULLART a partir do GitHub (instalado por $SCRIPT_URL)
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-*/10 * * * * root AUTOMATICO=1 flock -n /tmp/goullart-site.lock $BIN >> /var/log/goullart-site.log 2>&1
+# A trava fica em /run (só o root escreve): em /tmp qualquer usuário local poderia segurar o arquivo e travar a atualização.
+*/10 * * * * root AUTOMATICO=1 flock -n /run/goullart-site.lock $BIN >> /var/log/goullart-site.log 2>&1
 # Backup diário dos dados privados do ADM (14 cópias em $BACKUP_DIR)
 17 3 * * * root $BACKUP_BIN >> /var/log/goullart-backup.log 2>&1
 CRON
