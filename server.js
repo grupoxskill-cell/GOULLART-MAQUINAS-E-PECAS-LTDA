@@ -6,6 +6,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ofertaConfirmada } from "./lib/consulta-maquinas.js";
 import { rotaAdm, servirFoto, maquinasPublicas, referenciasPublicas } from "./lib/adm.js";
 import { paginaMaquina, paginaCatalogo, sitemap, tiposDeMaquina } from "./lib/paginas.js";
 import { evidenciaPublica, responderVideo } from "./lib/evidencia-publica.js";
@@ -49,7 +50,11 @@ async function serveStatic(req, res, pathname) {
 async function servirPaginaMaquina(req, res, slug) {
   const todas = await maquinasPublicas();
   const m = todas.find((x) => x.slug === slug);
-  if (!m) return res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Máquina não encontrada");
+  if (!m) {
+    const atual = todas.find((x) => x.slugAnterior === slug);
+    if (atual) return res.writeHead(301, { Location: `/maquina/${atual.slug}.html` }).end();
+    return res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Máquina não encontrada");
+  }
   responderComEtag(req, res, "text/html; charset=utf-8", await paginaMaquina(m, todas), {
     // Só recursos do próprio site (o formulário de contato abre o WhatsApp); o JSON-LD (type=application/ld+json) não é executado e não precisa de exceção.
     "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com; frame-ancestors 'none'" });
@@ -117,7 +122,9 @@ async function atender(req, res) {
   if (pathname === "/api/empresa") return sendJson(res, 200, EMPRESA);
   if (pathname.startsWith("/fotos/")) return servirFoto(req, res, pathname);
   // Catálogo do site + máquinas publicadas pelo ADM (Radar com margem e Pátio).
-  if (pathname === "/maquinas.json") return responderComEtag(req, res, "application/json; charset=utf-8", JSON.stringify(await maquinasPublicas()));
+  if (resolve(PUBLIC_DIR,"."+pathname) === resolve(PUBLIC_DIR,"maquinas.json")) pathname="/maquinas.json";
+  if (pathname === "/fichas-maquinas.json") return responderComEtag(req,res,"application/json; charset=utf-8",JSON.stringify(await maquinasPublicas()));
+  if (pathname === "/maquinas.json") return responderComEtag(req, res, "application/json; charset=utf-8", JSON.stringify((await maquinasPublicas()).filter(ofertaConfirmada)));
   if (pathname === "/maquinas.html") {
     const [maquinas, vitrine] = await Promise.all([maquinasPublicas(), catalogoEstatico()]);
     return responderComEtag(req, res, "text/html; charset=utf-8", await paginaCatalogo(maquinas, vitrine));

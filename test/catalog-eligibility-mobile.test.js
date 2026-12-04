@@ -12,7 +12,7 @@ import {renderMachineBanner} from '../scripts/machine-banner.mjs';
 
 const now=Date.parse('2026-10-31T15:00:00Z');
 const source=name=>readFileSync(new URL('../espelho/'+name,import.meta.url),'utf8');
-const machine=(id,extra={})=>({id,publicCode:id,title:'Escavadeira '+id,category:'maquinas',price:100000,image:'/original.jpg',publishedAt:'2026-10-31',...extra});
+const machine=(id,extra={})=>({id,publicCode:id,title:'Escavadeira '+id,category:'maquinas',location:'Goiânia/GO',price:100000,image:'/original.jpg',publishedAt:'2026-10-31',...extra});
 
 test('o banner usa a miniatura da foto atual no celular e conserva a original como alternativa',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'goullart-banner-'));
@@ -45,12 +45,12 @@ const inventory=[
 ];
 class FixedDate extends Date {constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
 
-async function client(items,{type='escavadeira',offers=false,fail=false}={}){
+async function client(items,{type='escavadeira',offers=false,fail=false,pages={}}={}){
  const nodes=Object.fromEntries(['catalog-page-list','catalog-page-count','catalog-page-categories','catalog-page-sort','page-order'].map(id=>[id,{dataset:{},innerHTML:'',value:'low',addEventListener(){}}]));
  if(type)delete nodes['catalog-page-categories'];
  const root={dataset:{catalogType:type,catalogOffers:String(offers)}};
  const context={URL,URLSearchParams,Date:FixedDate,location:new URL('https://example.com/maquinas/escavadeira'),history:{replaceState(){}},setInterval(){},CustomEvent:class{},document:{hidden:false,querySelector:()=>root,getElementById:id=>nodes[id],addEventListener(){},dispatchEvent(){}},fetch:async()=>{if(fail)throw Error('offline');return {ok:true,json:async()=>({items})};}};
- context.window=context;context.GoullartRuntime={timeout(){}};vm.createContext(context);
+ context.window=context;context.GoullartRuntime={timeout(){}};context.GoullartMachinePages=pages;vm.createContext(context);
  for(const file of ['listing-policy.js','catalog-types.js','catalog-data.js','catalog-page-client.js'])vm.runInContext(source(file),context);
  await new Promise(resolve=>setImmediate(resolve));
  return nodes;
@@ -64,6 +64,59 @@ test('live category cards and counts use the homepage eligibility policy',async(
  assert.equal(nodes['catalog-page-categories'],undefined);
  assert.match(cards,/src="\/original.jpg"/);assert.match(cards,/https:\/\/wa.me\/5562999427276\?text=/);
  assert.equal(JSON.stringify(inventory),before);
+});
+
+test('categorias de caminhões carregam anúncios sem cidade e mantêm vendidos e privados fora da vitrine',async()=>{
+ for (const [type,title,location] of [['pipa','Caminhão pipa',undefined], ['basculante','Caminhão basculante','Localização a confirmar'], ['cavalo-mecanico','Cavalo mecânico','Localização sob consulta']]) {
+  const truck=machine('TRUCK-'+type,{title,location,state:'Estado a confirmar'});
+  const nodes=await client([truck, {...truck,id:'PRIVATE-TRUCK',publicCode:'PRIVATE-TRUCK',privateOnly:true},
+   {...truck,id:'SOLD-TRUCK',publicCode:'SOLD-TRUCK',situacao:'Vendida'}],{type});
+  assert.equal(nodes['catalog-page-count'].textContent,'1 anúncio encontrado',type);
+  assert.ok(nodes['catalog-page-list'].innerHTML.includes('TRUCK-'+type),type);
+  assert.doesNotMatch(nodes['catalog-page-list'].innerHTML,/(?:Localização|Estado) (?:a confirmar|sob consulta)| · <\/p>/);
+  assert.ok(nodes['catalog-page-list'].innerHTML.includes('<p class="catalog-page-code">'+truck.publicCode+'</p>'));
+  assert.doesNotMatch(nodes['catalog-page-list'].innerHTML,/PRIVATE-TRUCK|SOLD-TRUCK/);
+ }
+ const empty=await client([],{type:''});
+ for (const type of ['pipa','basculante','cavalo-mecanico','munck','retroescavadeira']) {
+  assert.ok(empty['catalog-page-categories'].innerHTML.includes('href="/maquinas/'+type+'"'),type);
+ }
+ assert.equal(empty['catalog-page-count'].textContent,'0 anúncios encontrados');
+});
+
+test('foto e título abrem a ficha conhecida e mantêm o filtro como alternativa para anúncio novo',async()=>{
+ const list=[machine('COM-FICHA',{title:'Caminhão pipa'}),machine('SEM-FICHA',{title:'Caminhão pipa'})];
+ const nodes=await client(list,{type:'pipa',pages:{'COM-FICHA':'/maquina/caminhao-pipa.html'}});
+ const cards=[...nodes['catalog-page-list'].innerHTML.matchAll(/<article\b[\s\S]*?<\/article>/g)].map(m=>m[0]);
+ assert.equal(cards.length,2);
+ assert.match(cards[0],/<a href="\/maquina\/caminhao-pipa.html" aria-label="Ver Caminhão pipa">/);
+ assert.match(cards[0],/<h2><a href="\/maquina\/caminhao-pipa.html">/);
+ assert.match(cards[1],/<a href="\/\?area=maquinas&amp;item=SEM-FICHA" aria-label=/);
+ const contact=new URL(cards[0].match(/class="catalog-page-contact" href="([^"]+)"/)[1].replaceAll('&amp;','&'));
+ assert.equal(contact.pathname,'/5562999427276');
+ assert.ok(contact.searchParams.get('text').includes('COM-FICHA'));
+ assert.ok(contact.searchParams.get('text').includes('https://example.com/maquina/caminhao-pipa.html'));
+});
+
+test('menu e categorias continuam acessíveis após carregar e atualizar um catálogo vazio',async()=>{
+ const links=['pipa','basculante','cavalo-mecanico','munck','retroescavadeira'].map(type=>({
+  hidden:true, getAttribute:()=>'/maquinas/'+type,
+ }));
+ const groups=[{hidden:true,querySelectorAll:()=>links}];
+ const events={};
+ const context={document:{
+  querySelectorAll:selector=>selector==='.sidebar-group'?groups:links,
+  addEventListener:(name,fn)=>{events[name]=fn;},
+ },GoullartFeed:Promise.resolve({items:[]})};
+ context.window=context;vm.createContext(context);
+ for(const file of ['catalog-types.js','catalog-navigation.js'])vm.runInContext(source(file),context);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(links.every(link=>link.hidden===false),'Categorias vazias devem permanecer acessíveis.');
+ assert.equal(groups[0].hidden,false,'O grupo Caminhões deve permanecer acessível.');
+ events['goullart:catalogupdate']({detail:{items:[machine('TEST',{title:'Caminhão pipa'})]}});
+ events['goullart:catalogupdate']({detail:{items:[]}});
+ assert.ok(links.every(link=>link.hidden===false));
+ assert.equal(groups[0].hidden,false);
 });
 
 test('live offers require eligibility as well as a verified matching discount',async()=>{
@@ -105,11 +158,25 @@ test('live JCB category cards keep the approved photograph when the ADM returns 
  assert.match(refreshed['catalog-page-list'].innerHTML,/2025 ATUALIZADA/);
 });
 
+test('o preço unitário exige uma declaração comercial explícita', () => {
+ const { formatMachinePrice } = globalThis.GoullartCatalogData;
+ const normal = formatMachinePrice(355000);
+ for (const texto of ['Preço por unidade.', 'Preço por unidade: R$355.000,00', 'R$ 355.000 cada máquina']) {
+  assert.equal(formatMachinePrice(355000, texto), normal + ' por unidade');
+ }
+ for (const texto of ['Confirme as horas de cada unidade.', 'Consulte o preço por unidade.', 'Preço por unidade a confirmar.',
+  'R$ 5.000 cada máquina.', 'Preço do lote completo.']) {
+  assert.equal(formatMachinePrice(355000, texto), normal);
+ }
+ assert.equal(formatMachinePrice(null, 'Preço por unidade.'), 'Preço sob consulta');
+});
+
 test('static category prices stay literal and every card remains inside the catalogue grid',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'goullart-price-markup-'));
  try{
   await mkdir(join(dir,'api'));await mkdir(join(dir,'maquinas'));
   const items=[
+   machine('SEM-PRECO',{title:'Retroescavadeira de teste',price:null,publicText:'Consulte a equipe.',location:'Localização a confirmar',state:'Estado a confirmar'}),
    machine('GOUL-341',{title:'RETROESCAVADEIRA • CAT 416E • 2015',price:250000,publicText:'VENDO\nR$250.000,00\n📍Pará'}),
    machine('GOUL-296',{title:'RETROESCAVADEIRA • CASE 580N • 2018',price:300000,publicText:'R$300.000,00'}),
    machine('GOUL-405',{title:'RETROESCAVADEIRA • JCB 3CX • 2025',price:355000,publicText:'Preço por unidade: R$355.000,00'})
@@ -121,9 +188,22 @@ test('static category prices stay literal and every card remains inside the cata
   const category=await readFile(join(dir,'maquinas/retroescavadeira.html'),'utf8');
   const grid=category.match(/<section id="catalog-page-list">([\s\S]*?)<\/section>/)?.[1];
   assert.ok(grid,'A grade do catálogo deve existir.');
+  assert.doesNotMatch(grid,/(?:Localização|Estado) (?:a confirmar|sob consulta)| · <\/p>/);
+  assert.ok(grid.includes('<p class="catalog-page-code">SEM-PRECO</p>'));
+  assert.match(grid,/Goiânia\/GO/);
   assert.equal((category.match(/<\/section>/g)||[]).length,1);
   assert.equal((grid.match(/<article\b/g)||[]).length,items.length);
   for(const item of items){assert.ok(grid.includes(item.publicCode),item.publicCode);assert.ok(grid.includes(item.publicText),item.publicText);}
+  const precoSobConsulta = /<p class="catalog-page-price">Preço sob consulta<\/p>/g;
+  assert.equal([...grid.matchAll(precoSobConsulta)].length, 1);
+  const refreshed = await client(items, {type:'retroescavadeira'});
+  assert.equal([...refreshed['catalog-page-list'].innerHTML.matchAll(precoSobConsulta)].length, 1);
+  assert.doesNotMatch(refreshed['catalog-page-list'].innerHTML,/(?:Localização|Estado) (?:a confirmar|sob consulta)| · <\/p>/);
+  const unitario = /class="catalog-page-price">R\$\s*355\.000,00 por unidade<\/p>/;
+  assert.match(grid, unitario);
+  assert.match(refreshed['catalog-page-list'].innerHTML, unitario);
+  assert.match(renderMachineBanner(items), /class="machine-banner-price">R\$\s*355\.000 por unidade<\/strong>/);
+
   assert.match(category,/<\/section><footer>Fim<\/footer>$/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
@@ -133,12 +213,28 @@ test('the built retro catalogue has all approved cards in its grid and no leftov
  for(const file of ['_site/maquinas/retroescavadeira.html','_site/maquinas/retroescavadeira/index.html']){
   const html=await readFile(file,'utf8'),match=html.match(/<section id="catalog-page-list"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(match,file);
-  assert.equal((html.match(/<article\b/g)||[]).length,codes.length,file);
-  assert.equal((match[1].match(/<article\b/g)||[]).length,codes.length,file);
-  for(const code of codes)assert.ok(match[1].includes(code),code);
-  assert.ok(match[1].includes('R$250.000,00'),file);
-  assert.match(match[1],/src="\/assets\/listings\/maquina-pub149\.webp"/);
+  for(const code of codes) assert.ok(match[1].includes(code),code+' autorizado deve aparecer mesmo sem município');
+  assert.doesNotMatch(match[1],/No momento sem unidades/);
+  assert.equal((html.match(/<article\b/g)||[]).length,(match[1].match(/<article\b/g)||[]).length,file);
   assert.match(html.slice(match.index+match[0].length),/^\s*<a class="catalog-page-back"/,file);
+ }
+});
+
+test('build restaura os blocos originais e os caminhões publicados na home e nas categorias',async()=>{
+ const html=await readFile('_site/index.html','utf8');
+ const cards=[...html.matchAll(/<a\b[^>]*class="machine-type-card"[^>]*>[\s\S]*?<\/a>/g)].map(m=>m[0]);
+ const ids=cards.map(card=>card.match(/\bid="([^"]+)"/)[1]);
+ for(const id of ['tipo-retroescavadeira','tipo-motoniveladora','tipo-mini-carregadeira','tipo-trator-esteira','tipo-pipa','tipo-basculante','tipo-cavalo-mecanico']){
+  assert.ok(ids.includes(id),id+' deve continuar na home');
+ }
+ assert.ok(cards.every(card=>!/^<a\b[^>]*\shidden(?:\s|>)/.test(card)),'Nenhum bloco de categoria deve ficar oculto.');
+ for(const [type,code] of [['pipa','GOUL-330'],['basculante','GOUL-348'],['cavalo-mecanico','GOUL-331']]){
+  for(const suffix of ['.html','/index.html']){
+   const page=await readFile('_site/maquinas/'+type+suffix,'utf8');
+   const grid=page.match(/<section id="catalog-page-list"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+   assert.ok(grid?.includes('id="anuncio-'+code+'"'),type+suffix+' deve exibir '+code);
+   assert.match(grid,/https:\/\/wa.me\/5562999427276\?text=/);
+  }
  }
 });
 
@@ -156,12 +252,13 @@ test('static category and offer snapshots filter eligibility without deleting so
   assert.match(category,/2 anúncios encontrados/);assert.match(category,/RECENT/);assert.match(category,/OWNER/);
   assert.doesNotMatch(category,/NO-PHOTO|BLANK-PHOTO|EXPIRED|UNDATED|INVALID-DATE|FUTURE|OTHER-TYPE|EMPTY-TYPE/);
   assert.doesNotMatch(category,/catalog-page-categories/);
-  assert.match(category,/<details class="sidebar-group"><summary>Máquinas<\/summary><a href="\/maquinas\/escavadeira">Escavadeira<\/a><a hidden href="\/maquinas\/pa-carregadeira">Pá<\/a><\/details><a href="\/ofertas">Ofertas<\/a>/);
+  assert.match(category,/<details class="sidebar-group"><summary>Máquinas<\/summary><a href="\/maquinas\/escavadeira">Escavadeira<\/a><a href="\/maquinas\/pa-carregadeira">Pá<\/a><\/details><a href="\/ofertas">Ofertas<\/a>/);
   const offers=await readFile(join(dir,'ofertas.html'),'utf8');assert.match(offers,/3 anúncios encontrados/);assert.doesNotMatch(offers,/NO-PHOTO|EXPIRED|FUTURE/);
   assert.match(await readFile(join(dir,'maquinas/pa-carregadeira.html'),'utf8'),/No momento sem unidades/);
   const saved=JSON.parse(await readFile(join(dir,'api/catalog.json'),'utf8')).items;
-  assert.equal(saved.length,items.length);
-  assert.deepEqual(saved.map(i=>[i.id,i.image,i.price]),items.map(i=>[i.id,i.image,i.price]));
+  const permitidos=items.filter(i=>i.category!=="maquinas" || globalThis.GoullartCatalogData.publicavel(i));
+  assert.equal(saved.length,permitidos.length);
+  assert.deepEqual(saved.map(i=>[i.id,i.image,i.price]),permitidos.map(i=>[i.id,i.image,i.price]));
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 

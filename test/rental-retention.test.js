@@ -34,8 +34,8 @@ test('an open rental page expires unchanged cards at local midnight, even if ref
  const approved=original.slice(0,2),before=JSON.stringify(original);
  const ctx={Date:Clock,URL,URLSearchParams,Intl,location:new URL('https://example.com/?area=locacao'),history:{replaceState(){}},CustomEvent:class{},setInterval(fn){interval=fn;},addEventListener(){},document:{hidden:false,querySelector:get,querySelectorAll:()=>[],addEventListener(){},dispatchEvent(){}},fetch:async()=>{if(offline)throw Error('offline');return {ok:true,json:async()=>({items:approved})};}};
  ctx.window=ctx;ctx.GoullartRuntime={timeout(){}};ctx.GoullartPartsFamilies=[];ctx.GoullartPartsOrder={title:s=>s};
- ctx.GoullartMachineTypes={counts:()=>({}),label:()=>'',matches:()=>true};ctx.GoullartCatalogData={feed:d=>d};
- ctx.GoullartRoutes={matchesItem:()=>true,link:i=>'https://example.com/?item='+i.id+'&area=locacao'};
+ ctx.GoullartMachineTypes={counts:()=>({}),label:()=>'',matches:()=>true};ctx.GoullartCatalogData={vitrine:d=>d};
+ ctx.GoullartRoutes={resolve:()=>({area:'locacao'}),matchesItem:()=>true,link:i=>'https://example.com/?item='+i.id+'&area=locacao'};
  vm.createContext(ctx);for(const f of ['listing-policy.js','app.js'])vm.runInContext(source(f),ctx);
  await new Promise(setImmediate);
  let cards=get('#products').innerHTML;
@@ -45,6 +45,6 @@ test('an open rental page expires unchanged cards at local midnight, even if ref
  clock=Date.parse('2026-11-01T03:00:00Z');offline=true;interval();await new Promise(setImmediate);
  cards=get('#products').innerHTML;
  assert.match(cards,/item-NEWEST/);assert.doesNotMatch(cards,/item-OLDER|WAITING/);
- assert.equal(get('#count').textContent,'1 anúncios encontrados');
+ assert.equal(get('#count').textContent,'1 anúncio encontrado');
  assert.equal(JSON.stringify(original),before);
 });

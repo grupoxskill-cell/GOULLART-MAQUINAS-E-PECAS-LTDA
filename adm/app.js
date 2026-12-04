@@ -136,15 +136,15 @@ async function inicio() {
 }
 
 async function disponibilidade() {
-  const resposta = await fetch("/adm/consulta-maquinas.json", { cache: "no-store" });
-  if (!resposta.ok) throw Error("Não foi possível carregar as fichas.");
-  const unidades = await resposta.json();
+  const unidades = await api("/disponibilidade");
   const unidade = h("select", {}, unidades.map(m => h("option", { value: m.referencia }, m.codigoVitrine + " · " + m.titulo)));
   const estado = h("select", {}, ["A confirmar", "Disponível", "Reservada", "Vendida"].map(s => h("option", {}, s)));
+  const video = h("input", { type: "url", placeholder: "https://…" });
   const ultima = h("p", { class: "muted" });
   const ficha = () => unidades.find(m => m.referencia === unidade.value);
   function mostrar() {
     const m = ficha();
+    video.value = m?.video || "";
     estado.value = m?.situacao || "A confirmar";
     ultima.textContent = m?.conferidaEm ? "Última conferência em " + new Date(m.conferidaEm).toLocaleString("pt-BR") : "Conferência pendente.";
   }
@@ -153,13 +153,13 @@ async function disponibilidade() {
   salvar.addEventListener("click", () => acao(salvar, async () => {
     const m = ficha();
     const revisao = await api("/disponibilidade", { method: "PUT", body: {
-      referencia: m.referencia, situacao: estado.value, versaoAnterior: m.conferidaEm
+      referencia: m.referencia, situacao: estado.value, versaoAnterior: m.conferidaEm, video: video.value.trim(), comDono: true
     } });
     Object.assign(m, revisao); mostrar();
   }, "Situação registrada."));
   mostrar();
   conteudo.replaceChildren(h("div", { class: "painel" }, h("h2", {}, "Disponibilidade"),
-    h("label", {}, "Máquina", unidade), h("label", {}, "Situação conferida pela equipe", estado), ultima, salvar));
+    h("label", {}, "Máquina", unidade), h("label", {}, "Situação confirmada com o dono", estado), h("label", {}, "Vídeo autorizado do motor ligando", video), ultima, salvar));
 }
 
 // ---------- Radar e Pátio ----------
@@ -172,6 +172,7 @@ function formulario(tipo, item, aoSalvar) {
     horas: h("input", { value: item?.horas || "", placeholder: "14.170 h" }),
     local: h("input", { value: item?.local || "", placeholder: radar ? "Cidade/UF (fica só no ADM)" : "Pátio / cidade (aparece no site)" }),
     preco: h("input", { value: (radar ? item?.precoOrigem : item?.preco) ?? "", inputmode: "numeric", placeholder: radar ? "Preço de origem, ex.: 259000" : "Preço no site, ex.: 300000" }),
+    cidadePublica: h("input", { value:item?.cidadePublica || "", placeholder:"Cidade/UF confirmadas" }),
     fonte: radar ? h("input", { value: item?.fonte || "", placeholder: "Link ou contato de onde veio (fica só no ADM)" }) : null,
     obs: h("textarea", { placeholder: "Observações internas" }, item?.obs || ""),
     textoSite: h("textarea", { placeholder: "Ex.: Revisada, material rodante 70%, ar-condicionado, pronta para trabalhar." }, item?.textoSite || ""),
@@ -194,20 +195,69 @@ function formulario(tipo, item, aoSalvar) {
     h("label", {}, "Máquina", campos.titulo),
     h("div", { class: "grade" }, h("label", {}, "Tipo", campos.categoria), h("label", {}, "Ano", campos.ano), h("label", {}, "Horas / km", campos.horas)),
     h("div", { class: "grade" }, h("label", {}, radar ? "Preço de origem (R$)" : "Preço no site (R$)", campos.preco), h("label", {}, "Local", campos.local)),
-    precoSite, h("label", {}, "Texto para o cliente (aparece no site)", campos.textoSite),
+    precoSite, radar && h("label", {}, "Município/UF para publicação", campos.cidadePublica), h("label", {}, "Texto para o cliente (aparece no site)", campos.textoSite),
     campos.fonte && h("label", {}, "Fonte (só no ADM)", campos.fonte), h("label", {}, "Observações internas (só no ADM)", campos.obs),
     h("label", {}, "Fotos", arquivo), prev, salvar);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const corpo = { titulo: campos.titulo.value, categoria: campos.categoria.value, ano: campos.ano.value, horas: campos.horas.value,
       local: campos.local.value, obs: campos.obs.value, textoSite: campos.textoSite.value, fotos, [radar ? "precoOrigem" : "preco"]: campos.preco.value };
-    if (radar) corpo.fonte = campos.fonte.value;
+    if (radar) { corpo.fonte = campos.fonte.value; corpo.cidadePublica = campos.cidadePublica.value; }
     acao(salvar, async () => {
       await api(item ? `/${tipo}/${item.id}` : `/${tipo}`, { method: item ? "PUT" : "POST", body: corpo });
       aoSalvar();
     }, "Salvo.");
   });
   return form;
+}
+
+function abrirProposta0006(m, interna, voltar) {
+  const preco = m.precoSiteCalculado;
+  const foto = (m.fotos || []).find(f => /^fotos\/[a-f0-9]{24}\.jpg$/.test(f) && f !== m.arte && !(m.fotosMarca || []).includes(f));
+  if (!interna) {
+    if (["descartado", "vendido"].includes(m.status) || ["Reservada","Vendida"].includes(m.situacaoComercial)) {
+      aviso("Unidade retirada, reservada ou vendida. Selecione outra máquina para a proposta.");
+      return;
+    }
+    if (!foto || !Number.isFinite(preco) || preco <= 0) {
+      aviso("A via do cliente precisa de preço de venda e foto original da unidade.");
+      return;
+    }
+  }
+  const emitida = new Intl.DateTimeFormat("pt-BR", {timeZone:"America/Sao_Paulo"}).format(new Date());
+  const codigo = m.codigo || "R-" + m.id.slice(0,6).toUpperCase();
+  const cidade = String(m.cidadePublica || (interna ? m.local : "") || "").trim();
+  const local = /^[\p{L}][\p{L} .'-]{1,64} *[\/,-] *(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/iu.test(cidade) ? cidade : "";
+  const imprimir = h("button", {class:"btn", type:"button", disabled:!interna, onclick:()=>window.print()}, "Imprimir ou salvar PDF");
+  const estadoFoto = h("span", {role:"status", class:"muted"}, foto ? "Carregando foto…" : "");
+  const imagem = foto ? h("img", {
+    src:"/adm/"+foto, alt:"Foto da unidade "+m.titulo,
+    onload:()=>{imprimir.disabled=false; estadoFoto.textContent="";},
+    onerror:()=>{imprimir.disabled=!interna; estadoFoto.textContent="Foto indisponível. Reabra a ficha e confira o arquivo.";}
+  }) : null;
+  const emissao = h("div",{class:"prop-emissao"},h("strong",{},"Modelo 0006"),h("span",{},"Emissão em "+emitida));
+  const cabecalho = h("header",{class:"prop-topo"},h("img",{src:"/assets/brands/goullart-pesados-original.svg",alt:"GOULLART Pesados"}),emissao);
+  const fatos = [["Referência",codigo],["Ano",m.ano],["Horas / km",m.horas],["Localização",local]].filter(([,v])=>v);
+  const ficha = h("dl",{class:"prop-fatos"},fatos.map(([rotulo,valor])=>h("div",{},h("dt",{},rotulo),h("dd",{},valor))));
+  const documento = h("article",{class:"proposta-impressa"},cabecalho,
+    h("div",{class:"prop-corpo"},h("p",{class:"prop-tipo"},interna ? "Uso interno · análise de negociação" : "Proposta comercial"),
+      h("h1",{},m.titulo),ficha,imagem ? h("figure",{},imagem) : h("p",{},"Foto pendente"),
+      h("div",{class:"prop-preco"},h("span",{},"Valor da máquina"),h("strong",{},reais(preco)))));
+  const corpo = documento.querySelector(".prop-corpo");
+  if (interna) {
+    const diferenca = Number.isFinite(preco) && Number.isFinite(m.precoOrigem) ? preco-m.precoOrigem : null;
+    corpo.append(h("h2",{},"Conta da operação"),h("dl",{class:"prop-conta"},
+      h("div",{},h("dt",{},"Preço de origem"),h("dd",{},reais(m.precoOrigem))),
+      h("div",{},h("dt",{},"Diferença antes dos custos"),h("dd",{},reais(diferenca))),
+      h("div",{},h("dt",{},"Percentual sobre a venda"),h("dd",{},diferenca!=null && preco>0 ? (diferenca*100/preco).toFixed(1).replace(".",",")+"%" : "Pendente"))),
+      h("h2",{},"Conferência da equipe"),h("p",{},[...(m.avisos||[]),m.obs].filter(Boolean).join(" · ") || "Conferir documentação, disponibilidade, frete e custos da operação."));
+  } else {
+    corpo.append(h("h2",{},"Próximo passo"),h("p",{},"Informe a cidade de entrega para a equipe confirmar a disponibilidade e cotar o frete."),
+      h("p",{class:"prop-condicoes"},"Condições de pagamento e eventual troca serão definidas na negociação."));
+  }
+  documento.append(h("footer",{class:"prop-rodape"},h("strong",{},"Equipe Goullart Agro Brasil"),h("a",{href:"https://wa.me/5562999427276"},"WhatsApp (62) 99942-7276")));
+  conteudo.replaceChildren(documento,h("div",{class:"op-acoes"},estadoFoto,imprimir,
+    h("button",{class:"btn sec",type:"button",onclick:voltar},"Voltar ao Radar")));
 }
 
 async function telaMaquinas(tipo) {
@@ -569,9 +619,13 @@ function formPublicacao(item, aoSalvar, aoCancelar) {
   });
   const salvar = h("button", { class: "btn" }, "Salvar");
   salvar.addEventListener("click", () => acao(salvar, async () => {
-    aoSalvar(await api(`/publicacoes/${encodeURIComponent(item.id)}`, { method: "PUT", body: {
-      titulo: c.titulo.value, categoria: c.categoria.value, preco: c.preco.value, textoPublico: c.textoPublico.value,
-      notasPrivadas: c.notasPrivadas.value, imagens } }));
+    const mudancas = {};
+    for (const [campo, controle] of Object.entries(c)) {
+      if (controle.value !== String(item[campo] ?? "")) mudancas[campo] = controle.value;
+    }
+    if (JSON.stringify(imagens) !== JSON.stringify(item.imagens)) mudancas.imagens = imagens;
+    if (!Object.keys(mudancas).length) return aoCancelar();
+    aoSalvar(await api(`/publicacoes/${encodeURIComponent(item.id)}`, { method: "PUT", body: mudancas }));
   }, "Publicação salva."));
   return h("div", { class: "painel" },
     h("div", { class: "grade" }, h("label", {}, "Título", c.titulo), h("label", {}, "Categoria", c.categoria), h("label", {}, "Preço (R$)", c.preco)),

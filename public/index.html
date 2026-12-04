@@ -62,7 +62,7 @@ nav a:hover{color:var(--signal)}
 header .btn{min-height:42px;padding:0 1rem}
 
 /* hero */
-.hero{padding-block:clamp(2.5rem,7vw,5.5rem)}
+.hero{padding-block:clamp(4rem,10vw,8rem)}
 .hero .wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:2.5rem;align-items:center}
 .hero h1{font-size:clamp(3.2rem,10vw,7rem);font-weight:800}
 .hero h1 em{font-style:normal;color:var(--green);display:block}
@@ -88,7 +88,7 @@ section{padding-block:clamp(2.5rem,6vw,4.5rem);border-top:2px solid var(--fg)}
 .tools{display:grid;grid-template-columns:1fr auto auto;gap:.6rem;margin-bottom:1.5rem}
 .tools input,.tools select,.form input,.form textarea{width:100%;min-height:48px;padding:.6rem .8rem;border:2px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;border-radius:2px}
 .tools input:focus,.tools select:focus,.form input:focus,.form textarea:focus{border-color:var(--green)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.2rem}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2rem}
 .card{background:var(--surface);border:2px solid var(--line);display:flex;flex-direction:column;min-width:0;border-radius:2px}
 .card button.ph{all:unset;display:block;cursor:zoom-in;aspect-ratio:4/3;overflow:hidden;background:var(--line)}
 .card img{width:100%;height:100%;object-fit:cover;display:block}
@@ -142,12 +142,13 @@ footer .wrap{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap;
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
 
 @media (max-width:820px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero .wrap,.parts,.contact,.band .wrap{grid-template-columns:1fr}
   .tools{grid-template-columns:1fr}
   nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap;gap:1.2rem;padding-bottom:.2rem}
   nav a{white-space:nowrap}
 }
-@media (max-width:480px){.twocol{grid-template-columns:1fr}}
+@media (max-width:480px){.grid{grid-template-columns:1fr}.twocol{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 
@@ -206,7 +207,7 @@ footer .wrap{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap;
     <div class="wrap">
       <div class="head">
         <p class="label">Catálogo de máquinas</p>
-        <h2>Encontre sua máquina</h2>
+        <h2>Catálogo de máquinas</h2>
         <p>Fotos do catálogo Goullart. Confirme preço e disponibilidade com a equipe.</p>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Categoria"></div>
@@ -319,7 +320,7 @@ footer .wrap{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap;
   var CATS=['Todas','Escavadeiras','Carregadeiras','Retroescavadeiras','Tratores','Caminhões','Motoniveladoras','Outros'];
   var MAPA_CAT={'Pás-carregadeiras':'Carregadeiras'};
   function valor(txt){var m=String(txt||'').replace(/\./g,'').match(/R\$\s*(\d+)/);return m?+m[1]:0}
-  fetch('maquinas.json').then(function(r){return r.ok?r.json():[]}).then(function(lista){
+  fetch('fichas-maquinas.json').then(function(r){return r.ok?r.json():[]}).then(function(lista){
     ANUNCIOS=lista.filter(function(m){return m.fotos&&m.fotos.length}).map(function(m){
       return {id:m.referencia,titulo:m.titulo+(m.ano?' '+m.ano:''),cat:MAPA_CAT[m.categoria]||m.categoria,
         preco:valor(m.preco),foto:m.fotos[0],slug:m.slug,data:m.data||'',locacao:false};
