@@ -1,14 +1,11 @@
-# Radar GOULLART: baixa a foto original do anúncio e gera a arte com ela.
+# FLUXO ANTIGO: execução manual apenas; substituído pelo Radar no servidor desde 13/11/2026.
 # A conversa do Radar não consegue baixar fotos (rede bloqueada); o GitHub consegue.
 # Entrada: fila/RADAR-AAMMDD-NN.json na branch radar-fila, com
 #   { codigo, titulo, ano, horas, precoSite, local, fotoUrl }   (só dados públicos)
 # Saída: RADAR-AAMMDD-NN.png (arte) e RADAR-AAMMDD-NN-foto.<ext> (foto original) na branch radar-artes.
-name: Radar - arte com foto original
+name: Radar - arte com foto original (antigo)
 
 on:
-  push:
-    branches: [radar-fila]
-    paths: ["fila/*.json"]
   workflow_dispatch:
 
 permissions:
