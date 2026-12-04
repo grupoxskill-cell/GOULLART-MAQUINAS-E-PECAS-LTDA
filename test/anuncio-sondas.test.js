@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lerAnuncio } from '../lib/whatsapp.js';
+import { tituloEhLimpo, tituloLimpo } from '../lib/titulo-publico.js';
 
 const E = 'Escavadeira Cat 320D';
 const base = (...linhas) => lerAnuncio(linhas.join('\n'));
@@ -64,4 +65,14 @@ test('horímetro implausível ou parecido com telefone não vira horas', () => {
 test('nome da cidade no fim da linha da máquina não vaza para o título', () => {
   const a = base('ESCAVADEIRA CAT 320D - Goiânia/GO', 'Ano 2018', 'R$ 250.000');
   assert.equal(a.titulo, 'ESCAVADEIRA CAT 320D');
+});
+
+test('título com texto de outro alfabeto ou algarismos largos NÃO é "limpo" (achado do Codex, P2)', () => {
+  for (const sujo of ['Escavadeira Cat 320D Ж', 'Escavadeira Cat 320D ９８８８７７７７', 'Escavadeira Cat 320D 九九', 'Escavadeira Cat 320D ٩٨٨٨٧٧٧٧', 'Escavadeira Cat 320D Éder', '🚜 Escavadeira Cat 320D']) {
+    assert.equal(tituloEhLimpo(sujo), false, sujo);
+    assert.equal(tituloLimpo(sujo), E, sujo);
+  }
+  for (const bom of [E, 'ESCAVADEIRA CAT 320D', 'Escavadeira Cat 320D 2018', 'Pá carregadeira Cat 950K 2018', 'Caminhão VW 31.330 6X4 2018/2019', 'Escavadeira Cat 320D • 2018']) {
+    assert.equal(tituloEhLimpo(bom), true, bom);
+  }
 });
