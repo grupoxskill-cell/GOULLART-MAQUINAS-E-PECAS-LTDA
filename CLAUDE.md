@@ -48,5 +48,6 @@ Cards do Radar levam código, máquina, ano, horas, preço anunciado → preço 
 ## Pendências conhecidas (nov/2026)
 
 - Proteger o `master` (ação do dono no GitHub): PR obrigatório com a verificação "validar", 0 aprovações, sem force push nem exclusão.
-- Repositório privado: antes, guardar o token só de leitura no servidor (`scripts/instalar-github-token.sh`, README "Repositório privado") e dar outro endereço público às artes do Radar, que hoje vão ao WhatsApp por `raw.githubusercontent.com`.
+- Repositório privado, nesta ordem: (1) token só de leitura no servidor (`scripts/instalar-github-token.sh`) e instalador de novo; (2) conferir `/.versao` = topo do `gh-pages`; (3) trocar para privado; (4) conferir de novo. O Radar não depende do GitHub (`lib/whatsapp.js`).
+- Branches antigas `radar-fila` e `radar-artes` (fluxo de antes de 13/11): guardam fotos e links de anúncios de terceiros (regra 3). Decisão de Júnior: apagar depois que o repositório for privado.
 - RADAR-PC200-2018 está em `public/maquinas.json` sem registro de aprovação; decisão de Júnior.
