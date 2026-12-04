@@ -1,4 +1,6 @@
-# Radar GOULLART — rotina de 3 em 3 horas
+# Radar GOULLART — rotina de 3 em 3 horas (HISTÓRICO)
+
+> **Não use este passo a passo.** Desde 13/11/2026 o Radar roda no próprio servidor pela API oficial do WhatsApp: [WHATSAPP-RADAR.md](WHATSAPP-RADAR.md). A foto vai direto para a Meta, sem link público. As branches `radar-fila` e `radar-artes`, o workflow "Radar - arte com foto original (antigo)" (agora só manual) e os links de `raw.githubusercontent.com` abaixo são do fluxo antigo. As **regras** (oferta real, ≤ 15 dias, cidade/UF, 15% abaixo, SIM com o código exato, dados privados fora do site) continuam valendo.
 
 > **Novo (13/11/2026):** a iZap foi removida e as rotinas foram desligadas em 08/11. O fluxo passa a rodar no próprio servidor pela API oficial do WhatsApp: veja [WHATSAPP-RADAR.md](WHATSAPP-RADAR.md). As regras abaixo continuam valendo; o passo a passo com `mcp__Izap__*` fica só como histórico.
 
@@ -70,7 +72,7 @@ O iZap é usado pelas ferramentas `mcp__Izap__*`. O negócio é `API AGRO GOULLA
      ```
    - Em 2 a 4 minutos, o GitHub baixa a foto, gera a arte, apaga o pedido da fila e grava `RADAR-AAMMDD-NN.png` (a arte) e `RADAR-AAMMDD-NN-foto.<ext>` (a foto original) na branch `radar-artes`. Para conferir: `git fetch origin radar-artes && git ls-tree --name-only origin/radar-artes`. Tente a cada 30 segundos, por até 8 minutos.
    - Se não aparecer, ou se a foto não baixou (o GitHub registra um aviso e a arte sai sem foto), gere a arte aqui sem foto com `node scripts/radar/arte.mjs arte.json RADAR-AAMMDD-NN.png`. Depois faça commit dela na `radar-artes` e diga na legenda que foi sem foto.
-   - Link da arte: `https://raw.githubusercontent.com/grupoxskill-cell/GOULLART-MAQUINAS-E-PECAS-LTDA/radar-artes/RADAR-AAMMDD-NN.png`
+   - (Antigo, não funciona com o repositório privado) Link da arte: `https://raw.githubusercontent.com/grupoxskill-cell/GOULLART-MAQUINAS-E-PECAS-LTDA/radar-artes/RADAR-AAMMDD-NN.png`
 8. Envie para `<número do Júnior>` com `send_whatsapp_message`, usando `media_url` = o link acima, `client_request_id` = o código, e esta legenda:
    ```
    RADAR-AAMMDD-NN · <título> <ano> · <Cidade - UF>

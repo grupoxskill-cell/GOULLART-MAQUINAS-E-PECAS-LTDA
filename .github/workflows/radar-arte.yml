@@ -3,12 +3,13 @@
 # Entrada: fila/RADAR-AAMMDD-NN.json na branch radar-fila, com
 #   { codigo, titulo, ano, horas, precoSite, local, fotoUrls [até 3] }   (só dados públicos)
 # Saída: RADAR-AAMMDD-NN.png (arte) e RADAR-AAMMDD-NN-foto1/2/3.<ext> (fotos originais) na branch radar-artes.
-name: Radar - arte com foto original
+#
+# FLUXO ANTIGO (iZap + conversa do Claude), substituído em 13/11/2026 pelo Radar no próprio servidor
+# (lib/whatsapp.js, docs/WHATSAPP-RADAR.md), que manda a foto direto para a Meta, sem link público.
+# Fica só com disparo manual: um push antigo na radar-fila não gera mais arte nem grava fotos de terceiros.
+name: Radar - arte com foto original (antigo)
 
 on:
-  push:
-    branches: [radar-fila]
-    paths: ["fila/*.json"]
   workflow_dispatch:
 
 permissions:

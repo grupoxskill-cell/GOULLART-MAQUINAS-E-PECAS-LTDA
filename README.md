@@ -62,7 +62,7 @@ O servidor fala com o GitHub só pela API (`gh_curl` em `scripts/instalar-no-ser
 3. Rodar o instalador de novo. Com o repositório já privado, o próprio download do instalador também leva o token:
    `curl -fsSL -H "Authorization: Bearer $(cat /etc/goullart/github-token)" -H 'Accept: application/vnd.github.raw' 'https://api.github.com/repos/grupoxskill-cell/GOULLART-MAQUINAS-E-PECAS-LTDA/contents/scripts/instalar-no-servidor.sh?ref=master' | bash`
 
-Atenção: o Radar manda a arte para o WhatsApp por um link público de `raw.githubusercontent.com` (`docs/radar.md`). Com o repositório privado esse link deixa de abrir; a arte precisa de outro endereço público antes da troca.
+O Radar não depende do GitHub: o servidor manda a foto direto para a Meta (`lib/whatsapp.js`). As branches `radar-fila` e `radar-artes` são do fluxo antigo e guardam fotos e links de anúncios de terceiros; com o repositório privado deixam de ficar expostas, e podem ser apagadas depois.
 
 ## Páginas das máquinas e contador de interesse
 
