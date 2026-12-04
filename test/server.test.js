@@ -293,6 +293,12 @@ test('entrada do Radar: token, ficha interna, repetição e foto com marca d\'á
   assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}`, 'PUT', { cidadePublica: 'catalao/go' })).status, 200);
   assert.equal((await doRadar(comVendedor.id)).cidadePublica, 'Catalão - GO');
   assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}/publicar`, 'POST')).status, 200);
+  // Já publicada: editar a cidade para texto que não é município não passa (o catálogo público usa cidadePublica).
+  const editada = await enviar(cookie, `/adm/api/radar/${comVendedor.id}`, 'PUT', { cidadePublica: 'Contato: Carlos - GO' });
+  assert.equal(editada.status, 400);
+  assert.equal((await doRadar(comVendedor.id)).cidadePublica, 'Catalão - GO');
+  assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}`, 'PUT', { cidadePublica: 'Anápolis/GO', ano: '2016' })).status, 200);
+  assert.equal((await doRadar(comVendedor.id)).cidadePublica, 'Anápolis - GO');
   for (const id of [comRevenda.id, comVendedor.id]) assert.equal((await enviar(cookie, `/adm/api/radar/${id}`, 'DELETE')).status, 200);
 });
 
