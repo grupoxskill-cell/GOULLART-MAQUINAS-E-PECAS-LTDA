@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, dirname, posix } from "node:path";
 
 const RAIZ = "_site";
 // Respondidas pelo servidor Node/nginx, não por arquivo estático.
@@ -33,9 +33,13 @@ test("nenhum link interno aponta para arquivo inexistente", async () => {
   const quebrados = [];
   for (const rel of paginas) {
     const html = await readFile(join(RAIZ, rel), "utf-8");
-    for (const [, url] of html.matchAll(/\s(?:href|src)="(\/(?!\/)[^"]*)"/g)) {
-      if (ROTAS_SERVIDOR.test(url) || /\$\{|'\s*\+/.test(url)) continue;
-      if (!(await existe(url))) quebrados.push(`${url} (em ${rel})`);
+    for (const [, bruto] of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+      // Externos, âncoras, e-mail, telefone, dados embutidos e links montados em JavaScript ficam de fora.
+      if (!bruto || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(bruto) || /\$\{|'\s*\+/.test(bruto)) continue;
+      // Relativos (../style.css, foto.jpg) são resolvidos a partir da pasta da página.
+      const url = bruto.startsWith("/") ? bruto : posix.join("/", dirname(rel), bruto);
+      if (ROTAS_SERVIDOR.test(url)) continue;
+      if (!(await existe(url))) quebrados.push(`${bruto} (em ${rel})`);
     }
   }
   assert.deepEqual(quebrados, []);
