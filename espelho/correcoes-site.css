@@ -23,6 +23,8 @@ body.goullart-storefront .business-cards>a>strong{overflow-wrap:normal;word-brea
  width:100%;
  height:auto;
 }
+.technical-report-sample{display:block;width:fit-content;margin:0 auto;padding:10px 16px;color:#fff;font-weight:700;text-underline-offset:.2em}
+.technical-report-sample:focus-visible{outline:3px solid #ffc62c}
 .technical-report-banner__link:focus-visible{
  outline:3px solid #ffcc00;
  outline-offset:-3px;
@@ -105,4 +107,16 @@ body.catalogo-comercial :is(input, select, textarea, button) { text-transform: n
     padding: 2px 2px 8px;
   }
   body.catalogo-comercial #maquinas-filtros .chip { flex: none; }
+}
+
+/* Fotos reais das categorias: reservar a mesma proporção das capas da grade. */
+.machine-categories .machine-type-card > .machine-category-photo {
+  aspect-ratio: 3 / 2;
+  flex-shrink: 0;
+}
+.machine-categories .machine-type-card > .machine-category-photo > img {
+  inset: 0;
+  width: 100%;
+  height: 100% !important;
+  object-fit: contain !important;
 }
