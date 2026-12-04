@@ -63,10 +63,17 @@ test("apagar máquina devolve e registra a máquina apagada (não a seguinte) e 
 
 test("fotos do Radar perdem EXIF, IPTC e comentários e mantêm a imagem", () => {
   const seg = (m, dados) => Buffer.concat([Buffer.from([0xff, m, 0, dados.length + 2]), Buffer.from(dados)]);
-  const app0 = seg(0xe0, "JFIF\0"), exif = seg(0xe1, "Exif\0\0GPS-e-dono"), iptc = seg(0xed, "Photoshop"), com = seg(0xfe, "olx");
+  // JFIF de verdade: "JFIF\0", versão, unidade, densidades e miniatura 0x0 (16 bytes no campo de tamanho).
+  const app0 = seg(0xe0, Buffer.concat([Buffer.from("JFIF\0"), Buffer.from([1, 1, 0, 0, 1, 0, 1, 0, 0])]));
+  const exif = seg(0xe1, "Exif\0\0GPS-e-dono"), iptc = seg(0xed, "Photoshop"), com = seg(0xfe, "olx");
   const imagem = Buffer.from([0xff, 0xda, 0, 2, 1, 2, 3, 0xff, 0xd9]);
   const entrada = Buffer.concat([Buffer.from([0xff, 0xd8]), app0, exif, iptc, com, imagem]);
   assert.deepEqual(semMetadados(entrada), Buffer.concat([Buffer.from([0xff, 0xd8]), app0, imagem]));
+  // APP0 que não é o cabeçalho JFIF (JFXX com miniatura, identificador de outro programa) leva texto escondido e sai.
+  const jfxx = seg(0xe0, "JFXX\0\x10Rei das Maquinas 62988887777"), outro = seg(0xe0, "OutroApp0 Rei das Maquinas 62988887777");
+  const limpa = semMetadados(Buffer.concat([Buffer.from([0xff, 0xd8]), app0, jfxx, outro, imagem]));
+  assert.deepEqual(limpa, Buffer.concat([Buffer.from([0xff, 0xd8]), app0, imagem]));
+  assert.ok(!limpa.toString("latin1").includes("Rei das"));
   assert.throws(() => semMetadados(Buffer.from([0xff, 0xd8, 0x00, 0x01, 0x02])), /inválida/);
 });
 

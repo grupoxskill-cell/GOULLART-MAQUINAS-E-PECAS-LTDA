@@ -1,0 +1,67 @@
+// Leitura do anúncio colado do WhatsApp: casos de borda (troca no meio da frase, rótulos, cidade ambígua, horas implausíveis).
+// Só telefones e nomes fictícios.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lerAnuncio } from '../lib/whatsapp.js';
+
+const E = 'Escavadeira Cat 320D';
+const base = (...linhas) => lerAnuncio(linhas.join('\n'));
+
+test('linha de troca/compra no meio da frase não vira título nem ano', () => {
+  for (const topo of ['Vendo ou troco por Cat 320D', 'Pago a diferença em Cat 320D', 'Aceito troca por Cat 320D', 'Compro Cat 320D']) {
+    const a = base(topo, 'Trator Valtra BM 125 4x4 2015', 'R$ 150.000', 'Rio Verde - GO');
+    assert.equal(a.titulo, 'Trator Valtra BM 125 4x4 2015', topo);
+    assert.equal(a.ano, '2015', topo);
+    assert.equal(a.cidadePublica, 'Rio Verde - GO', topo);
+  }
+});
+
+test('troca no fim da linha da máquina corta só a parte da troca', () => {
+  const a = base('Escavadeira Cat 320D aceito troca por caminhão', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+  assert.equal(a.titulo, E);
+  assert.equal(a.ano, '2018');
+});
+
+test('telefone antes do modelo: o título fica só com a máquina', () => {
+  for (const topo of ['62 98888-7777 ESCAVADEIRA CAT 320D', '(62) 98888-7777 ESCAVADEIRA CAT 320D']) {
+    const a = base(topo, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+    assert.equal(a.titulo, 'ESCAVADEIRA CAT 320D', topo);
+    assert.doesNotMatch(JSON.stringify(a), /98888|7777/, topo);
+  }
+});
+
+test('contato rotulado na linha da máquina: nada do contato entra no título', () => {
+  const a = base('Contato Carlos 62 98888-7777 Escavadeira Cat 320D', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+  assert.ok(['', E].includes(a.titulo), a.titulo);
+  assert.doesNotMatch(a.titulo, /carlos|98888|7777/i);
+});
+
+test('"Localização:" e travessão (en dash) valem como rótulo/separador da cidade', () => {
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Localização: Goiânia - GO').cidadePublica, 'Goiânia - GO');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Rio Verde – GO').cidadePublica, 'Rio Verde - GO');
+});
+
+test('região ("Interior de SP") não é município: cidade pública fica vazia', () => {
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Interior de SP').cidadePublica, '');
+});
+
+test('cidade ambígua (dois municípios em linhas soltas) fica vazia; com rótulo "Local:" o rótulo vence', () => {
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', 'Rio Verde - GO').cidadePublica, '');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', 'Local: Rio Verde - GO').cidadePublica, 'Rio Verde - GO');
+});
+
+test('título com tipo e marca de motor: "Gerador Cummins 150 kVA" e título de caminhão com linha de vitrine', () => {
+  assert.equal(base('Gerador Cummins 150 kVA', 'Ano 2018', 'R$ 90.000', 'Goiânia - GO').titulo, 'Gerador Cummins 150 kVA');
+  const a = base('Caminhões Volvo Seminovos', 'Caminhão Volvo FH 540 6x4 2018', 'R$ 420.000', 'Goiânia - GO');
+  assert.equal(a.titulo, 'Caminhão Volvo FH 540 6x4 2018');
+});
+
+test('horímetro implausível ou parecido com telefone não vira horas', () => {
+  assert.equal(base(E, 'Horímetro 250.000 h', 'R$ 250.000', 'Goiânia - GO').horas, '');
+  assert.equal(base(E, 'Horímetro 98123-4567 h', 'R$ 250.000', 'Goiânia - GO').horas, '');
+});
+
+test('nome da cidade no fim da linha da máquina não vaza para o título', () => {
+  const a = base('ESCAVADEIRA CAT 320D - Goiânia/GO', 'Ano 2018', 'R$ 250.000');
+  assert.equal(a.titulo, 'ESCAVADEIRA CAT 320D');
+});

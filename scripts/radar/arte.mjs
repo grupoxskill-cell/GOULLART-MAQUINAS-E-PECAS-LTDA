@@ -5,6 +5,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { formatarReais } from "../../lib/radar.js";
+import { cidadeConhecida } from "../../lib/municipios.js";
+import { tituloEhLimpo, tituloLimpo } from "../../lib/titulo-publico.js";
 
 // Playwright vem instalado no ambiente (fora do projeto); require resolve pelo NODE_PATH global.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -20,6 +22,12 @@ if (!d.foto) {
   console.error(`${d.codigo ?? entrada}: sem foto original da máquina; arte não gerada.`);
   process.exit(2);
 }
+// A arte é peça pública (regra 3): título só da máquina e cidade só município; nome de revenda ou de fazenda não entra.
+if (!tituloEhLimpo(d.titulo)) {
+  console.error(`${d.codigo ?? entrada}: título precisa ser só a máquina (tipo, marca, modelo, ano)${tituloLimpo(d.titulo) ? `; use: ${tituloLimpo(d.titulo)}` : ""}. Arte não gerada.`);
+  process.exit(3);
+}
+d.local = cidadeConhecida(d.local) || "";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const dataUri = async (p) => `data:image/${extname(p).slice(1).replace("jpg", "jpeg")};base64,${(await readFile(p)).toString("base64")}`;
 

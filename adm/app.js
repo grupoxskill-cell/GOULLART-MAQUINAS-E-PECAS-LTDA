@@ -229,12 +229,13 @@ function abrirProposta0006(m, interna, voltar) {
   }
   const emitida = new Intl.DateTimeFormat("pt-BR", {timeZone:"America/Sao_Paulo"}).format(new Date());
   const codigo = m.codigo || "R-" + m.id.slice(0,6).toUpperCase();
-  const cidade = String(m.cidadePublica || (interna ? m.local : "") || "").trim();
+  const cidade = String((interna ? (m.cidadePublica || m.local) : m.cidadeOficial) || "").trim(); // via do cliente: só município confirmado pelo servidor
+  const tituloVia = !interna && m.tituloPublico ? m.tituloPublico : m.titulo;
   const local = /^[\p{L}][\p{L} .'-]{1,64} *[\/,-] *(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/iu.test(cidade) ? cidade : "";
   const imprimir = h("button", {class:"btn", type:"button", disabled:!interna, onclick:()=>window.print()}, "Imprimir ou salvar PDF");
   const estadoFoto = h("span", {role:"status", class:"muted"}, foto ? "Carregando foto…" : "");
   const imagem = foto ? h("img", {
-    src:"/adm/"+foto, alt:"Foto da unidade "+m.titulo,
+    src:"/adm/"+foto, alt:"Foto da unidade "+tituloVia,
     onload:()=>{imprimir.disabled=false; estadoFoto.textContent="";},
     onerror:()=>{imprimir.disabled=!interna; estadoFoto.textContent="Foto indisponível. Reabra a ficha e confira o arquivo.";}
   }) : null;
@@ -248,7 +249,7 @@ function abrirProposta0006(m, interna, voltar) {
   const ficha = h("dl",{class:"prop-fatos"},fatos.map(([rotulo,valor])=>h("div",{},h("dt",{},rotulo),h("dd",{},valor))));
   const documento = h("article",{class:"proposta-impressa"},interna ? faixaInterna() : "",cabecalho,
     h("div",{class:"prop-corpo"},h("p",{class:"prop-tipo"},interna ? "Uso interno · análise de negociação" : "Proposta comercial"),
-      h("h1",{},m.titulo),ficha,imagem ? h("figure",{},imagem) : h("p",{},"Foto pendente"),
+      h("h1",{},tituloVia),ficha,imagem ? h("figure",{},imagem) : h("p",{},"Foto pendente"),
       h("div",{class:"prop-preco"},h("span",{},"Valor da máquina"),h("strong",{},reais(preco)))));
   const corpo = documento.querySelector(".prop-corpo");
   if (interna) {

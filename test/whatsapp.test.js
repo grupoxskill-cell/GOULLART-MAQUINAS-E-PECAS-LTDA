@@ -331,3 +331,30 @@ test('revenda na linha da cidade e contato na linha da máquina: nada disso vira
   const semCidade = (await radar()).find((r) => /EC140B/.test(r.titulo));
   assert.ok(!semCidade.cidadePublica, 'nome do vendedor virou cidade pública');
 });
+
+test('o aprovador recebe TODAS as fotos que irão ao site (até 3), cada uma com o código', async () => {
+  const imagens = () => enviados.filter((e) => e.type === 'image');
+  const antes = imagens().length;
+  await postar(payload([foto(APROVADOR, '15151', 'ESCAVADEIRA JOHN DEERE 210G\nAno 2018\nHorímetro 7.100 horas\nR$ 251.000\nJataí - GO')]));
+  await postar(payload([foto(APROVADOR, '15152')]));
+  await postar(payload([foto(APROVADOR, '15153')]));
+  assert.ok(await ate(async () => imagens().length >= antes + 3, 8000), 'três imagens ao aprovador: ' + JSON.stringify(enviados.slice(-4).map((e) => e.text?.body || e.image?.caption || e.tipo)));
+  const novas = imagens().slice(antes);
+  assert.equal(novas.length, 3);
+  const codigo = /RADAR-\d{6}-\d{2}/.exec(novas[0].image.caption)?.[0];
+  assert.ok(codigo, 'a primeira leva a legenda de aprovação');
+  assert.match(novas[0].image.caption, new RegExp(`Responda SIM ${codigo}`));
+  assert.match(novas[1].image.caption, new RegExp(`${codigo} · foto 2 de 3`));
+  assert.match(novas[2].image.caption, new RegExp(`${codigo} · foto 3 de 3`));
+});
+
+test('anúncio sem município identificável ou sem título de máquina: o aprovador é avisado antes de responder SIM', async () => {
+  const mensagens = () => enviados.filter((e) => e.type === 'msg' || e.type === 'text').map((e) => e.text?.body || '').filter(Boolean);
+  await postar(payload([foto(APROVADOR, '16161', 'ESCAVADEIRA CAT 320D\nAno 2018\nR$ 230.000\nFazenda Santa Luzia - MG')]));
+  assert.ok(await ate(async () => mensagens().some((m) => /Santa Luzia|ESCAVADEIRA CAT 320D/i.test(m) && /cidade não identificada como município/.test(m)), 8000), 'avisa que falta o município');
+  const aviso = mensagens().find((m) => /cidade não identificada como município/.test(m));
+  assert.doesNotMatch(aviso, /Responda SIM/);
+  assert.doesNotMatch(aviso, /Santa Luzia/, 'o nome da fazenda não volta nem ao aprovador como cidade');
+  await postar(payload([foto(APROVADOR, '17171', 'Vendo\nOferta imperdível do Carlos\nAno 2018\nR$ 230.000\nGoiânia - GO')]));
+  assert.ok(await ate(async () => mensagens().some((m) => /título da máquina não identificado/.test(m)), 8000), 'avisa que falta o título');
+});

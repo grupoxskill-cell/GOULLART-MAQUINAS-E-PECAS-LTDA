@@ -26,6 +26,8 @@ if (catalogo.some((m) => m.referencia === d.codigo)) {
   console.log(`${d.codigo} já está no site. Nada a fazer.`);
   process.exit(0);
 }
+// Título só da máquina e cidade só município (lib/radar.js): confere antes de copiar qualquer foto; o nome do arquivo sai do título.
+entradaPublica({ ...d, fotos: [] });
 // Até 3 fotos reais da máquina (capa do site), copiadas para public/maquinas/.
 const fotos = [];
 for (const [n, origem] of fotosEntrada.entries()) {
