@@ -33,8 +33,8 @@
   dialog.showModal();
  };
  $('close-comparison').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();}});
- // Deep links from the former Pátio and B2B experiences remain in this origin.
- function route(){if(['b2b','negocios'].includes(location.hash.slice(1))){$('b2b').scrollIntoView({block:'start'});}}
+ // Atalhos antigos continuam navegando quando a seção está presente.
+ function route(){if(['b2b','negocios'].includes(location.hash.slice(1))){$('b2b')?.scrollIntoView({block:'start'});}}
  window.addEventListener('hashchange',route);
  window.GoullartFeed?.then(()=>{rerender();syncActions();route();}).catch(()=>{});
  syncActions();
