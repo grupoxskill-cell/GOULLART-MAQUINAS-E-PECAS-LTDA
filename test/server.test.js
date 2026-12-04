@@ -276,6 +276,15 @@ test('entrada do Radar: token, ficha interna, repetição e foto com marca d\'á
   assert.deepEqual(publica.fotos, item.fotos.filter((f) => !item.fotosMarca.includes(f)));
   for (const campo of ['fonte', 'link', 'contato', 'precoMercado', 'descontoPct', 'precoOrigem']) assert.equal(publica[campo], undefined);
   assert.equal((await fetch(base + '/adm/fontes/InterDisplay-Black.otf')).status, 200);
+
+  // Cidade pública vinda da automação: só município conhecido; nome de revenda ou de vendedor não passa (regra 3).
+  assert.equal(item.cidadePublica, 'Anápolis - GO');
+  const doRadar = async (id) => (await (await enviar(cookie, '/adm/api/radar', 'GET')).json()).find((x) => x.id === id);
+  const comRevenda = await (await oferta({ titulo: 'Escavadeira Volvo EC210B cidade', precoOrigem: 290000, link: 'https://exemplo.com/anuncio/cidade-1', cidadePublica: 'Pereira Máquinas - Goiânia/GO', fotos: [{ dados: jpeg }] }, token)).json();
+  assert.equal((await doRadar(comRevenda.id)).cidadePublica, 'Goiânia - GO');
+  const comVendedor = await (await oferta({ titulo: 'Escavadeira Volvo EC140B cidade', precoOrigem: 210000, link: 'https://exemplo.com/anuncio/cidade-2', cidadePublica: 'Tratar com Carlos - GO', fotos: [{ dados: jpeg }] }, token)).json();
+  assert.equal((await doRadar(comVendedor.id)).cidadePublica, '');
+  for (const id of [comRevenda.id, comVendedor.id]) assert.equal((await enviar(cookie, `/adm/api/radar/${id}`, 'DELETE')).status, 200);
 });
 
 test('rental public feed preserves update dates, original photos and the publication approval gate',async()=>{

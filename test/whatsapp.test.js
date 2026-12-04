@@ -315,3 +315,19 @@ test('título do anúncio nunca leva o nome do vendedor ou da revenda', async ()
   assert.match(a.titulo, /Escavadeira Hyundai R220LC-9/);
   assert.doesNotMatch(a.titulo, /Carlos|Pereira/);
 });
+
+test('revenda na linha da cidade e contato na linha da máquina: nada disso vira dado público da oferta', async () => {
+  await postar(payload([foto(APROVADOR, '77777')]));
+  await postar(payload([texto(APROVADOR, 'Revenda Tratorbras: ESCAVADEIRA VOLVO EC210B Carlos 9 9999 8888\nAno 2017\nR$ 290.000\nPereira Máquinas - Catalão/GO')]));
+  assert.ok(await ate(async () => (await radar()).some((r) => /EC210B/.test(r.titulo))), 'oferta não foi guardada');
+  const item = (await radar()).find((r) => /EC210B/.test(r.titulo));
+  assert.equal(item.titulo, 'ESCAVADEIRA VOLVO EC210B');
+  assert.equal(item.cidadePublica, 'Catalão - GO');
+  assert.equal(item.precoOrigem, 290000);
+  // Sem município reconhecido, a cidade pública fica em branco (Júnior preenche no ADM antes de publicar).
+  await postar(payload([foto(APROVADOR, '88888')]));
+  await postar(payload([texto(APROVADOR, 'ESCAVADEIRA VOLVO EC140B\nAno 2016\nR$ 210.000\nTratar com Carlos - GO')]));
+  assert.ok(await ate(async () => (await radar()).some((r) => /EC140B/.test(r.titulo))), 'oferta não foi guardada');
+  const semCidade = (await radar()).find((r) => /EC140B/.test(r.titulo));
+  assert.ok(!semCidade.cidadePublica, 'nome do vendedor virou cidade pública');
+});
