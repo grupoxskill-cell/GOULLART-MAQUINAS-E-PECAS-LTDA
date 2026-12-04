@@ -205,7 +205,7 @@ test('km de endereço/distância e nome de loja "24 Horas" não viram horímetro
   assert.equal(lerHoras('Fica a 120 km de Goiânia'), '');
   assert.equal(lerHoras('Rodovia GO-060 km 1.200'), '');
   assert.equal(base('Tratores 24 Horas', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').horas, '');
-  assert.equal(base('Escavadeira Hyundai 320D', 'Ano 2018', 'Horas: 7.500', 'R$ 250.000', 'Goiânia - GO').horas, '');
+  assert.equal(base('Escavadeira Hyundai 320D', 'Ano 2018', 'Horas: 7.500', 'R$ 250.000', 'Goiânia - GO').horas, '7.500 h'); // nunca "2018 h"
   assert.equal(lerHoras('Horímetro 80'), '80 h');
   assert.equal(lerHoras('3.500 horas'), '3.500 h');
   assert.equal(lerHoras('Km 120.000'), '120.000 km');
@@ -262,4 +262,102 @@ test('muitos emojis de contato seguidos não deixam a leitura lenta', () => {
   const t0 = performance.now();
   lerAnuncio('📞'.repeat(2500));
   assert.ok(performance.now() - t0 < 100);
+});
+
+// ---------- Rodada 5: máquina de troca/estoque, emoji de contato, medida e séries ----------
+const RESTO = ['Ano 2015', 'R$ 150.000', 'Rio Verde - GO'];
+
+test('cabeçalho de loja só vale no começo da linha, sem troca, contato ou lista, e nunca vence a linha da máquina à venda', () => {
+  for (const linha of [
+    'Aceito dinheiro: Escavadeira Cat 330B na troca', 'Aceito pix: Escavadeira Cat 330B na troca', 'Aceitamos financiamento: Trator Valtra BM 125 na troca',
+    'Compro e vendo: Escavadeira Cat 330B', 'Compramos e vendemos: Cat 320D, Cat 330B, Cat 336D',
+  ]) {
+    assert.equal(base('Retroescavadeira JCB', ...RESTO, linha).titulo, 'Retroescavadeira JCB', linha);
+  }
+  for (const linha of ['Aceito dinheiro: Escavadeira Cat 330B na troca', 'Aceita financiamento: Escavadeira Cat 330B na troca', 'Compramos e vendemos: Cat 320D, Cat 330B, Cat 336D']) {
+    assert.equal(base(linha, ...RESTO).titulo, '', linha);
+  }
+  assert.equal(base('Aceita financiamento: Escavadeira Cat 330B na troca', 'Trator Valtra BM 125', ...RESTO).titulo, 'Trator Valtra BM 125');
+  // No meio da frase o cabeçalho corta como qualquer troca: a máquina depois dele não é a à venda, nem o ano dela.
+  assert.equal(base('Cat 320D 2015 - Aceito pix: Escavadeira Cat 330B na troca', 'Rio Verde - GO', 'R$ 150.000').titulo, 'Cat 320D 2015');
+  assert.notEqual(base('Retroescavadeira JCB 2015', 'R$ 150.000', 'Rio Verde - GO', 'Aceito cartão: Escavadeira Cat 330B 2010 na troca').ano, '2010');
+  // Com a máquina à venda no cabeçalho, o modelo só de algarismos e a série K sobrevivem ao "Aceito".
+  assert.equal(base('Aceito pix: Trator Massey Ferguson 4290', ...RESTO).titulo, 'Trator Massey Ferguson 4290');
+  assert.equal(base('Aceito cartão: Pá Carregadeira Cat 950K 2012', 'R$ 150.000', 'Rio Verde - GO').titulo, 'Pá Carregadeira Cat 950K 2012');
+});
+
+test('emoji de contato no início: enfeite só com máquina com modelo; troca, nome de loja e emoji no meio da linha seguem sendo contato', () => {
+  for (const topo of [
+    '📞 Escavadeira Cat 330B na troca', '💬 Escavadeira Cat 330B troco', '📞 Escavadeira Cat 330B pago a diferença',
+    '👤 Trator Valtra Peças', '👤 Case 4000 Máquinas', '👤 Retro Cat Goiás (62) 99999-8888', '📞 Escavadeira Cat 3232 Locações',
+  ]) assert.equal(base(topo, ...RESTO).titulo, '', topo);
+  const ltr = String.fromCodePoint(0x200e);
+  for (const topo of ['🔥📞 Escavadeira Cat 320D 2015', '📞 - Escavadeira Cat 320D 2015', '📞 Vendo Escavadeira Cat 320D 2015', '*📞* Escavadeira Cat 320D 2015', '📞 ⭐ Escavadeira Cat 320D 2015', `${ltr}👤 Escavadeira Cat 320D 2015`]) {
+    assert.equal(base(topo, 'R$ 150.000', 'Rio Verde - GO').titulo, 'Escavadeira Cat 320D 2015', topo);
+  }
+  // Emoji de contato no MEIO da linha: nome de gente que também é município nunca vira cidade pública.
+  assert.equal(base('📞 Escavadeira Cat 320D | 👤 Pedro Afonso - TO', 'Ano 2015', 'R$ 150.000').cidadePublica, '');
+  const v = base('📞 Trator Valtra BM 125 - 📞 Seu Edu - Rio Verde - GO', 'R$ 150.000');
+  assert.equal(v.titulo, 'Trator Valtra BM 125');
+  assert.equal(v.cidadePublica, '');
+  assert.equal(base('👤 Carlos Machado - MG', E, ...RESTO).cidadePublica, 'Rio Verde - GO');
+});
+
+test('medida depois do modelo só vale com cara de medida: fixo 4+4, preço NNN NNN km e inicial de nome ficam sem modelo', () => {
+  assert.equal(trechoDaMaquina('Escavadeira Cat 3232 4567 horas'), 'Escavadeira Cat');
+  assert.equal(trechoDaMaquina('Escavadeira Cat 3232 4567 L. Silva'), 'Escavadeira Cat');
+  assert.equal(trechoDaMaquina('Escavadeira Cat 250 500 km'), 'Escavadeira Cat');
+  assert.equal(trechoDaMaquina('Escavadeira Volvo EC 55 5000 horas'), 'Escavadeira Volvo EC 55');
+  assert.equal(trechoDaMaquina('Escavadeira Hyundai R 80 4500 h'), 'Escavadeira Hyundai R 80');
+  assert.equal(trechoDaMaquina('Caminhão pipa Mercedes-Benz 1718 8000 litros'), 'Caminhão pipa Mercedes-Benz 1718');
+});
+
+test('letra + um algarismo: séries reais por marca passam; sigla de revenda continua fora; rodapé não assume o título', () => {
+  for (const [entrada, esperado] of [
+    ['Caminhão Volvo FM9 300', 'Caminhão Volvo FM9'], ['Caminhão Volvo FL6 4x2', 'Caminhão Volvo FL6 4x2'], ['Trator agrícola New Holland T7 175', 'Trator agrícola New Holland T7'],
+    ['Caminhão Howo A7 6x4', 'Caminhão Howo A7 6x4'], ['Rolo compactador Hamm H7', 'Rolo compactador Hamm H7'], ['Trator Kubota M7', 'Trator Kubota M7'],
+    ['Escavadeira Bobcat E8', 'Escavadeira Bobcat E8'], ['Trator de esteira Cat D2', 'Trator de esteira Cat D2'], ['Trator de esteira Cat D6K2', 'Trator de esteira Cat D6K2'],
+    ['Trator Valtra A1 Tratores', 'Trator Valtra'], ['Escavadeira Cat M3', 'Escavadeira Cat'], ['Escavadeira Hyundai R3', 'Escavadeira Hyundai'], ['Escavadeira Cat T7', 'Escavadeira Cat'],
+  ]) assert.equal(trechoDaMaquina(entrada), esperado, entrada);
+  const fim = ['Ano 2018', 'R$ 480.000', 'Goiânia - GO'];
+  assert.equal(base('TRATOR NEW HOLLAND T7 205', ...fim, 'Temos também escavadeira Cat 320D').titulo, 'TRATOR NEW HOLLAND T7');
+  assert.equal(base('Caminhão Volvo FM9 300', ...fim, 'Confira também: Caminhão Mercedes 1620').titulo, 'Caminhão Volvo FM9');
+  assert.equal(base('Rolo compactador Hamm H7', ...fim, 'Estoque: Escavadeira Cat 320D').titulo, 'Rolo compactador Hamm H7');
+});
+
+test('horímetro: série do modelo (950H), distância, frete, revisão e ano não viram horas; o horímetro real continua valendo', () => {
+  const horas = (titulo, ...linhas) => base(titulo, 'Ano 2012', ...linhas, 'R$ 250.000', 'Rio Verde - GO').horas;
+  const HY = 'ESCAVADEIRA HYUNDAI R220LC-9';
+  assert.equal(horas('Pá carregadeira CAT 950H', 'Horímetro 6.800 - trabalhou em obra de estrada'), '6.800 h');
+  assert.equal(horas('PÁ CARREGADEIRA CAT 950H', '6.800 horas'), '6.800 h');
+  assert.equal(horas('Escavadeira CAT 320H'), '');
+  assert.equal(horas('MOTONIVELADORA CAT 120K', '5.200 horas, ideal para estradas rurais'), '5.200 h');
+  assert.equal(horas('MOTONIVELADORA CAT 120K', 'Horímetro: 5.200 - fica a 30 km de Rio Verde', 'Entrego até 1.500 km', 'Troca de óleo a cada 250 horas'), '5.200 h');
+  for (const lixo of ['Entrego até 1.500 km', 'Frete grátis até 1.000 km', '1.200 km de Goiânia', 'Revisão a cada 250 horas', 'Garantia de 1.000 horas', 'Distância: 12 km', 'Fica na BR-153 km 502']) {
+    assert.equal(horas(HY, lixo), '', lixo);
+  }
+  assert.equal(horas(HY, 'Suporte 24h', '4.500 horas'), '4.500 h');
+  assert.equal(base(HY, 'Ano 2015 Horas 4500', 'R$ 250.000', 'Rio Verde - GO').horas, '4500 h'); // nunca "2015 h"
+  assert.equal(horas(HY, 'Horímetro marcando apenas 60 horas'), '60 h');
+  assert.equal(horas(HY, 'Tem 35 horas no horímetro'), '35 h');
+  assert.equal(horas(HY, '3.500 hs'), '3.500 h');
+  const nb = String.fromCodePoint(0xa0);
+  assert.equal(horas('Caminhão Volvo FH 460', `4.500${nb}horas`), '4.500 h');
+  assert.equal(horas('Caminhão Volvo FH 460', `120.000${nb}km`), '120.000 km');
+  assert.equal(horas('Carreta Randon rodoviaria 3 eixos', '120.000 km'), '120.000 km');
+  assert.equal(horas('Caminhão Volvo FH 460', '120 mil km'), '120.000 km');
+  // UF + número só é rodovia com hífen; "MT 765", "RS 800", "ES 150" são modelos.
+  assert.equal(base('Trator Challenger MT 765 2012 6.000 horas', 'R$ 250.000', 'Rio Verde - GO').horas, '6.000 h');
+  assert.equal(base('Mini carregadeira Gehl RS 800 2012 3.000 horas', 'R$ 250.000', 'Rio Verde - GO').horas, '3.000 h');
+});
+
+test('rótulo de cidade com separador ("Local - X/UF", "Cidade - X - UF") e variações ("Localidade:", "Município:") mantém a prioridade de rótulo', () => {
+  const cidade = (...linhas) => base(E, 'Ano 2015', 'R$ 250.000', ...linhas).cidadePublica;
+  assert.equal(cidade('Localização - Rio Verde/GO', 'Pereira Máquinas - Goiânia/GO'), 'Rio Verde - GO');
+  assert.equal(cidade('📍 Local - Rio Verde - GO', 'Goullart Máquinas - Anápolis - GO'), 'Rio Verde - GO');
+  assert.equal(cidade('Cidade - Rio Verde - GO', 'Anápolis - GO'), 'Rio Verde - GO');
+  assert.equal(cidade('Localidade: Rio Verde - GO'), 'Rio Verde - GO');
+  assert.equal(cidade('Município: Rio Verde - GO'), 'Rio Verde - GO');
+  assert.equal(cidade('Cidade Ocidental - GO'), 'Cidade Ocidental - GO');
+  assert.equal(cidade('Cidade: Cidade Ocidental - GO'), 'Cidade Ocidental - GO');
 });
