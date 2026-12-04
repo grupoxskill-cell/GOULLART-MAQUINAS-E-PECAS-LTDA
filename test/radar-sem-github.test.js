@@ -1,7 +1,7 @@
-// O Radar atual (lib/whatsapp.js) não depende de links públicos do GitHub, e o fluxo antigo não roda sozinho.
+// O Radar atual (lib/whatsapp.js) não depende de links públicos do GitHub, e o fluxo antigo de fotos em branch público foi removido.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 function arquivos(pasta) {
@@ -18,9 +18,10 @@ test('código do servidor e do ADM não usa raw.githubusercontent.com', () => {
   assert.deepEqual(usados, []);
 });
 
-test('workflow antigo do Radar só roda à mão, nunca por push', () => {
-  const wf = readFileSync('.github/workflows/radar-arte.yml', 'utf8');
-  const on = wf.slice(wf.search(/^on:/m), wf.search(/^permissions:/m));
-  assert.match(on, /workflow_dispatch/);
-  assert.doesNotMatch(on, /push:|schedule:/);
+test('nenhum workflow baixa foto de anúncio nem grava nas branches antigas do Radar (regra 3)', () => {
+  assert.ok(!existsSync('.github/workflows/radar-arte.yml'), 'o workflow antigo do Radar foi removido');
+  const achados = readdirSync('.github/workflows')
+    .filter((n) => /\.ya?ml$/.test(n))
+    .filter((n) => /radar-fila|radar-artes/.test(readFileSync(join('.github/workflows', n), 'utf8')));
+  assert.deepEqual(achados, []);
 });
