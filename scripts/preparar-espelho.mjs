@@ -60,9 +60,13 @@ const {prepareCatalogue}=await import("./build-catalog-pages.mjs");
 await prepareCatalogue(SAIDA);
 
 // Correções de navegação e textos feitas no produto gerado, sem mudar CSS, fotos ou logos.
+const paginaInicial=await readFile(join(SAIDA,'index.html'),'utf8');
+const temSecaoCompra=/\sid=["']b2b["']/.test(paginaInicial);
+const atalhoCompra='<a href="/#b2b">Compra com confiança <span aria-hidden="true">›</span></a>';
 for await (const file of arquivos(SAIDA)) {
  if(!file.endsWith('.html'))continue;
  let html=await readFile(file,'utf8'),original=html;
+ if(!temSecaoCompra)html=html.replaceAll(atalhoCompra,'');
  if(!html.includes('href="/site-typography.css')) {
   html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/site-typography.css?v=locacoes-20261101-2"></head>');
  }

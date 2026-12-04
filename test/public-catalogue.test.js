@@ -15,7 +15,7 @@ test('approved listing corrections include the D51 price, proper units and the r
    assert.match(tools.facts(item), /^Ano a confirmar · /);
   } else {
    assert.match(item.title, /^[^•]+ • [^•]+ • \d{4}$/);
-   assert.match(tools.facts(item), /Ano \d{4} · .+ · .+/);
+   assert.match(tools.facts(item), /Ano \d{4} · .+/);
   }
  }
 });
@@ -72,11 +72,34 @@ test('site público não traz telefones particulares, só o comercial (62) 99942
  assert.deepEqual(achados,[],'telefone particular em arquivo público');
 });
 
-test('unidade autorizada com localização pendente mantém retenções e foto obrigatória', () => {
- const item = {publicCode:'TESTE', locationPending:true, image:'/foto.jpg'};
- assert.equal(tools.publicavel(item), true);
- for (const restricao of [{status:'vendida'}, {situacao:'Cancelada'}, {archived:true},
-   {privateOnly:true}, {published:false}, {status:'bloqueado'}, {publicCode:'GOUL-ART-261105-06'}, {image:''}]) {
-  assert.equal(tools.publicavel({...item, ...restricao}), false);
+test('máquinas autorizadas aparecem sem cidade preenchida e preservam as restrições de publicação', () => {
+ const item = {publicCode:'TESTE', category:'maquinas', title:'Caminhão de teste', image:'/foto.jpg'};
+ const locais = [{}, {location:null}, {location:''}, {location:'GO'}, {local:'Goiás'},
+   {locationPending:true}, {location:'Goiânia/GO'}];
+ for (const local of locais) {
+  const original = {...item, ...local}, antes = JSON.stringify(original);
+  assert.equal(tools.vitrine({items:[original]}).items.length, 1, JSON.stringify(local));
+  assert.equal(JSON.stringify(original), antes, 'A exibição não deve inventar ou alterar a localização.');
+  for (const restricao of [{status:'vendida'}, {situacao:'Vendida'}, {situacao:'Cancelada'}, {archived:true},
+    {privateOnly:true}, {published:false}, {status:'bloqueado'}, {publicCode:'GOUL-ART-261105-06'}, {image:''}]) {
+   assert.equal(tools.vitrine({items:[{...original, ...restricao}]}).items.length, 0, JSON.stringify(restricao));
+  }
  }
+ const semLocal = 'Ano a confirmar · Horímetro a confirmar';
+ for (const location of [null, '', '  ', 'Localização a confirmar', ' LOCALIZACAO  A CONFIRMAR ',
+   'Localização sob consulta', 'Estado a confirmar', 'A confirmar']) {
+  assert.equal(tools.facts({...item, location, state:'Estado a confirmar'}), semLocal);
+ }
+ assert.equal(tools.facts({...item, location:'Goiânia/GO'}), semLocal + ' · Goiânia/GO');
+ assert.equal(tools.facts({...item, location:'Localização a confirmar', state:'GO'}), semLocal + ' · GO');
+ for (const publicText of ['Localização a confirmar. Máquina revisada.', 'Máquina revisada. Localização sob consulta.',
+   'Máquina revisada. Localização sob consulta. Fale com a equipe.']) {
+  const original={...item,publicText};
+  assert.doesNotMatch(tools.cardDescription(original),/Localização (?:a confirmar|sob consulta)|\.  /);
+  assert.match(tools.cardDescription(original),/Máquina revisada\./);
+  assert.equal(original.publicText,publicText);
+ }
+ const real='Máquina revisada. Localização: Goiânia/GO. Fale com a equipe.';
+ assert.equal(tools.cardDescription({...item,publicText:real}),real);
+ assert.equal(tools.cardDescription({category:'locacao',publicText:'Localização a confirmar.'}),'Localização a confirmar.');
 });

@@ -38,7 +38,7 @@ body .goullart-contact,body .goullart-contact :is(button,textarea,a,p,h2,label){
 .goullart-contact .goullart-contact-send{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:10px;margin:0;border:0;border-radius:50%;background:#128c7e;color:#fff;cursor:pointer}
 .goullart-contact-send svg{width:22px;height:22px}
 .goullart-contact-note{margin:5px 0 9px;color:#5a6867;font:400 10px/1.3 Arial,sans-serif}
-.goullart-contact-direct{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 12px;margin:0;background:#128c7e;color:#fff;border:0;border-radius:9px;font:700 13px/1.3 Arial,sans-serif;text-decoration:none;box-shadow:none}
+.goullart-contact-direct{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 12px;margin:0;background:#0b796d;color:#fff;border:0;border-radius:9px;font:700 13px/1.3 Arial,sans-serif;text-decoration:none;box-shadow:none}
 .goullart-contact-direct svg{width:21px;height:21px;flex-shrink:0}
 .goullart-contact-direct:hover,.goullart-contact .goullart-contact-send:hover{background:#075e54;color:#fff;text-decoration:none}
 .goullart-contact-launcher{position:relative;display:block;width:48px;height:48px;margin-left:auto;pointer-events:auto;border:2px solid #fff;border-radius:50%;background:#075e54;box-shadow:0 3px 15px #102b3433;text-decoration:none;color:#fff}
