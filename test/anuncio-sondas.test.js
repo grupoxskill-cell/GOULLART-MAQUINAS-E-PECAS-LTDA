@@ -1040,5 +1040,23 @@ test('rodada 12: formatos comuns seguem lendo ("aceito pix ou cartão", "veja ma
     ["Escavadeira Cat 320D 2018 - Horas: 4.500 - Pega em qualquer terreno - Entrada facilitada", ["Escavadeira Cat 320D 2018","2018","4.500 h",""]],
     ["Pá carregadeira Volvo L120F 2014 - 5000 horas - Pega serviço - Entrada facilitada\nR$ 350.000\nSorriso - MT", ["Pá carregadeira Volvo L120F 2014","2014","5000 h","Sorriso - MT"]],
     ["Escavadeira Cat 320D 2018, 4.500 horas, Disponível para visita\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    // "Entrada facilitada" no meio da linha, com enfeite antes do dado (rodada 12g): o enfeite não é o objeto da troca
+    ["Motoniveladora Cat 140K | Entrada facilitada | Oportunidade! | 2013 | Horímetro: 9.100\nR$ 180.000", ["Motoniveladora Cat 140K","","9.100 h",""]],
+    ["Trator Valtra BM 125 2010 · Entrada facilitada · Boa tarde · 7633 h", ["Trator Valtra BM 125 2010","2010","7633 h",""]],
+    ["Escavadeira Hyundai R220LC-9 · Ano: 2019 · Entrada facilitada · Em estoque · 5000 horas\nR$ 250.000\nSorriso - MT", ["Escavadeira Hyundai R220LC-9 2019","2019","5000 h","Sorriso - MT"]],
+    ["Motoniveladora Cat 140K | Ano: 2013 | Entrada facilitada | Revisão feita às 4.000 h | Horas: 5000\nR$ 250.000\nGoiânia - GO", ["Motoniveladora Cat 140K 2013","2013","5000 h","Goiânia - GO"]],
+    ["Escavadeira Cat 320D 2018 | Entrada facilitada | Vendo ou troco | 4.500 h\nR$ 250.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Trator de esteira Cat D6T 2012 · Entrada facilitada · Único dono · Vendo ou troco · Horímetro 3.800\nR$ 180.000", ["Trator de esteira Cat D6T 2012","2012","3.800 h",""]],
   ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
+test('rodada 12: "Entrada facilitada" seguida de veículo do cliente (com ou sem enfeite, com ou sem número) não vaza km, ano nem horas', () => {
+  for (const texto of [
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Hilux | 80.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Strada | 60.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Hilux 2015 | 80.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Oportunidade! | Hilux 2015 | 80.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Aceito carro | Hilux | 80.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Vendo ou troco | Hilux | 80.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Entrada facilitada | Vendo ou troco | Hilux 2015 | 80.000 km\nRio Verde - GO",
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), ["Escavadeira Cat 320D 2018", "2018", "", "Rio Verde - GO"], texto);
 });
