@@ -169,7 +169,8 @@ test('API do Radar: "24.280 reais" e preço igual ao número não deixam a quant
 test('API do Radar: título sem a palavra "caminhão" mas com marca de caminhão (Ford Cargo, Hino, Volvo FH…) vai para a categoria Caminhões (achado do Codex, P2)', async () => {
   const base0 = { fotosProntas: [], cidadePublica: 'Goiânia - GO' };
   for (const [titulo, categoria] of [['Ford Cargo 2429', 'Caminhões'], ['Hino 1618', 'Caminhões'], ['Volvo FH 460', 'Caminhões'], ['Basculante Mercedes-Benz 2726', 'Caminhões'],
-    ['Trator Ford 6610', 'Tratores'], ['Volvo EC210', 'Outros']]) {
+    ['Trator Ford 6610', 'Tratores'], ['Volvo EC210', 'Outros'],
+    ['Gerador Mercedes 150 kVA', 'Outros'], ['Grupo Gerador Scania 400 kVA', 'Outros'], ['Gerador Volvo FH 150 kVA', 'Outros'], ['Caminhão Mercedes-Benz 2726', 'Caminhões']]) { // equipamento com marca de caminhão não é caminhão (achado do Codex, P2)
     assert.equal((await receberOferta({ ...base0, titulo }, [])).item.categoria, categoria, titulo);
   }
 });
