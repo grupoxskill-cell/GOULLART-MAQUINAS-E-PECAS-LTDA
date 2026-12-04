@@ -291,3 +291,17 @@ test('máquina vendida não gera página, nem entra no maquinas.json ou no sitem
   const lista = [{ referencia: 'GOUL-291', titulo: 'Vendida' }, { referencia: 'GOUL-273', titulo: 'À venda' }];
   assert.deepEqual(semVendidas(lista).map((m) => m.referencia), ['GOUL-273']);
 });
+
+// Fica por último: liga o atraso global do login, que atrasaria os testes seguintes deste arquivo.
+test('com o atraso global ligado, senhas erradas em paralelo continuam limitadas a 5 por IP', async () => {
+  const errar = (ip) => fetch(base + '/adm/api/entrar', { method: 'POST', headers: { 'X-Forwarded-For': ip }, body: JSON.stringify({ senha: 'errada' }) }).then((r) => r.status);
+  // Senhas erradas de IPs diferentes, uma por vez, até o servidor ligar o atraso de 2 s para todo mundo (40 falhas).
+  let ligado = false;
+  for (let i = 0; i < 60 && !ligado; i += 1) { const t = Date.now(); await errar(`198.18.${i}.7`); ligado = Date.now() - t >= 1900; }
+  assert.ok(ligado, 'o atraso global não ligou');
+  const inicio = Date.now();
+  const codigos = await Promise.all(Array.from({ length: 20 }, () => errar('198.19.0.1')));
+  assert.ok(Date.now() - inicio >= 1900, 'o atraso global não estava ligado: o teste não provou nada');
+  assert.equal(codigos.filter((c) => c === 401).length, 5);
+  assert.equal(codigos.filter((c) => c === 429).length, 15);
+});
