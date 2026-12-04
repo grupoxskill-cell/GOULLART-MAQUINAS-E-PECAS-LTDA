@@ -4,8 +4,18 @@ Este repositório é **público**. Nada pessoal, nenhum telefone particular, tok
 
 ## O que é
 
-Site da GOULLART (máquinas pesadas, peças, locação) em `www.goullartmaquinaspesadas.com.br`, servido por uma VM
-(nginx + serviço Node "goullart-app"). O servidor puxa o `master` sozinho em até 10 minutos.
+Site da GOULLART (máquinas pesadas, peças, locação) em `www.goullartmaquinaspesadas.com.br`.
+
+### De onde o site sai de verdade (conferido em 04/12/2026)
+
+- **Todo o domínio passa pelo Worker `goullart-site` da Cloudflare.** Ele entrega as páginas de uma **cópia guardada no KV**
+  (chaves `f:<caminho>`, ex.: `f:/` é a home) e aplica ajustes próprios (menu, faixa de máquinas, máquinas `x:maquinas`).
+- A VM antiga (nginx + Node "goullart-app") só responde ao `/adm/*` ao vivo e ao que não existe na cópia.
+- **Mesclar no `master` NÃO muda o site público.** O `master` e o `gh-pages` servem de referência e de teste, não de publicação.
+- Para mudar uma página pública: alterar a chave `f:<caminho>` no KV do `goullart-site` (guardar antes uma cópia em
+  `bak:<data>:f:<caminho>`) e esperar até ~5 min pelo cache do Worker. Conferir no ar depois.
+- Nunca copiar o `_site/` inteiro por cima do KV: apaga o que foi feito direto na Cloudflare (dados para o Google com telefone e
+  blog, menu novo, máquinas próprias). Mudança feita no KV deve ser repetida no repositório quando fizer sentido, para os dois não se afastarem.
 
 - `espelho/` → cópia aprovada do layout; `scripts/build.mjs` monta `_site/` (publicado em `gh-pages` pelo `pages.yml`).
 - `server.js` + `lib/` → ADM em `/adm` (senha única, sessão em cookie), Radar, Pátio, CRM, catálogo dinâmico `/adm/catalogo.json`.

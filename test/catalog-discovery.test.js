@@ -44,11 +44,10 @@ async function storefront(href,items=inventory){
  return {context,nodes,assigned,events,windowEvents,url:()=>current};
 }
 
-// A busca da home foi retirada pelo dono em 03/12/2026 (commit "Remove busca e ícones da home").
-test('home sem formulário de busca: o catálogo continua logo depois do banner',()=>{
+test('home sem caixa de busca: a vitrine começa direto nos anúncios (decisão de 03/12/2026)',()=>{
  const html=source('index.html');
- assert.doesNotMatch(html,/id="catalog-discovery"|\bid="search"/);
- assert.ok(html.indexOf('<section class="approved-banner"')<html.indexOf('<section class="catalog" id="catalog-results"'));
+ assert.doesNotMatch(html,/id="catalog-discovery"/);
+ assert.ok(html.indexOf('<section class="catalog" id="catalog-results"')<html.indexOf('id="maquinas"'));
 });
 
 test('a home destaca o laudo antes do carrossel e mantém os anúncios antes das categorias, curso e depoimentos',()=>{

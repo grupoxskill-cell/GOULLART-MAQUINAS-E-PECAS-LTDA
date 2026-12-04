@@ -5,7 +5,7 @@ import { extname, resolve, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ofertaConfirmada } from "./lib/consulta-maquinas.js";
 import { rotaAdm, servirFoto, maquinasPublicas } from "./lib/adm.js";
-import { paginaMaquina, paginaCatalogo, sitemap, tiposDeMaquina } from "./lib/paginas.js";
+import { paginaMaquina, paginaCatalogo, sitemap, feedGoogle, tiposDeMaquina } from "./lib/paginas.js";
 import { catalogoEstatico } from "./lib/publicacoes.js";
 import { registrar } from "./lib/interesse.js";
 import { ipCliente } from "./lib/auth.js";
@@ -115,6 +115,10 @@ async function atender(req, res) {
   }
   const pagina = /^\/maquina\/([a-z0-9-]+?)(?:\.html)?$/.exec(pathname);
   if (pagina) return servirPaginaMaquina(req, res, pagina[1]);
+  // Google Shopping: só ofertas confirmadas no ADM, as mesmas do /maquinas.json.
+  if (pathname === "/feed-google.xml") {
+    return responderComEtag(req, res, "application/xml; charset=utf-8", feedGoogle((await maquinasPublicas()).filter(ofertaConfirmada)));
+  }
   if (pathname === "/sitemap.xml") {
     return responderComEtag(req, res, "application/xml; charset=utf-8", sitemap(await maquinasPublicas(), await tiposDeMaquina()));
   }
