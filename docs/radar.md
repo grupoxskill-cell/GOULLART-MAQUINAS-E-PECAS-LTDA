@@ -1,6 +1,6 @@
 # Radar GOULLART — rotina de 3 em 3 horas (HISTÓRICO)
 
-> **Não use este passo a passo.** Desde 13/11/2026 o Radar roda no próprio servidor pela API oficial do WhatsApp: [WHATSAPP-RADAR.md](WHATSAPP-RADAR.md). A foto vai direto para a Meta, sem link público. As branches `radar-fila` e `radar-artes`, o workflow "Radar - arte com foto original (antigo)" (agora só manual) e os links de `raw.githubusercontent.com` abaixo são do fluxo antigo. As **regras** (oferta real, ≤ 15 dias, cidade/UF, 15% abaixo, SIM com o código exato, dados privados fora do site) continuam valendo.
+> **Não use este passo a passo.** Desde 13/11/2026 o Radar roda no próprio servidor pela API oficial do WhatsApp: [WHATSAPP-RADAR.md](WHATSAPP-RADAR.md). A foto vai direto para a Meta, sem link público. As branches `radar-fila` e `radar-artes`, o workflow "Radar - arte com foto original (antigo)" (removido do repositório: baixava fotos de terceiros e as gravava num branch público) e os links de `raw.githubusercontent.com` abaixo são do fluxo antigo. As **regras** (oferta real, ≤ 15 dias, cidade/UF, 15% abaixo, SIM com o código exato, dados privados fora do site) continuam valendo.
 
 > **Novo (13/11/2026):** a iZap foi removida e as rotinas foram desligadas em 08/11. O fluxo passa a rodar no próprio servidor pela API oficial do WhatsApp: veja [WHATSAPP-RADAR.md](WHATSAPP-RADAR.md). As regras abaixo continuam valendo; o passo a passo com `mcp__Izap__*` fica só como histórico.
 
@@ -62,7 +62,7 @@ O iZap é usado pelas ferramentas `mcp__Izap__*`. O negócio é `API AGRO GOULLA
    ```
    A categoria tem que ser uma de `CATEGORIAS` em `lib/radar.js`. Só segue quem der `"barata": true`.
 6. Para cada barata, crie o código `RADAR-AAMMDD-NN` com a data de hoje, sem repetir códigos já usados no histórico.
-7. **Arte com a foto original.** Esta conversa não consegue baixar fotos, então quem baixa é o GitHub (`.github/workflows/radar-arte.yml`):
+7. **(REMOVIDO — não faça isto)** Arte com a foto original. O workflow `.github/workflows/radar-arte.yml` foi apagado: ele gravava link e foto original do anúncio em branches públicos, o que a regra 3 proíbe. Hoje a foto vai direto para a Meta, pelo servidor. O texto abaixo é só histórico:
    - Pegue o link da **foto original**. Num anúncio de site (OLX etc.), use `mcp__TinyFish__fetch_content` com `image_links=true` e escolha a foto principal em tamanho grande, `.jpg`; na OLX é a de `og.image`, `img.olx.com.br/images/...jpg`. Numa foto encaminhada no WhatsApp, use o `download_url` de `download_media`, que vale 1 hora.
    - Na branch `radar-fila`, crie `fila/RADAR-AAMMDD-NN.json` com `{codigo, titulo, ano, horas, precoSite, local, fotoUrl}`. Só dados públicos: o `local` é "Cidade - UF". Faça commit e push:
      ```sh
