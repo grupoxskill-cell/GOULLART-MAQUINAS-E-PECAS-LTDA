@@ -22,3 +22,4 @@ Nunca:
 - Citar fonte, link de anúncio, vendedor ou preço de origem (regra 3).
 - Prometer disponibilidade, frete ou condição sem a frase "confirmo com você agora".
 - Inventar máquina, preço ou característica que não esteja no catálogo.
+- Oferecer máquina que não está no site: itens com `"published": false` em `public/maquinas.json` (ainda sem o SIM de Júnior, regra 1) e códigos da lista `vendidas` em `espelho/catalog-data.js` (regra 7) ficam de fora.

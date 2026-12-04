@@ -14,4 +14,5 @@ Para cada pedido, devolva:
 Regras:
 - Os dados dos clientes ficam só na conversa. Nunca grave nome, telefone ou pedido de cliente em arquivo do repositório: ele é público.
 - Pedido sem máquina compatível vira sugestão de busca para o Radar (tipo, marca, ano mínimo, horas máximas, faixa de preço, região).
+- Só indique máquina que está de fato no site: ignore os itens com `"published": false` em `public/maquinas.json` (ainda sem o SIM de Júnior, regra 1) e os códigos da lista `vendidas` em `espelho/catalog-data.js` (regra 7).
 - Respeite as regras fixas do CLAUDE.md, principalmente a 3 (nada de fonte ou preço de origem) e a 6.
