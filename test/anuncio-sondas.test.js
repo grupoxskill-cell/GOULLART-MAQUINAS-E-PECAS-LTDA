@@ -8,6 +8,7 @@ import { receberOferta } from '../lib/radar-entrada.js';
 
 const E = 'Escavadeira Cat 320D';
 const base = (...linhas) => lerAnuncio(linhas.join('\n'));
+const resumo8 = (a) => [a.titulo, a.ano, a.horas, a.cidadePublica];
 
 test('linha de troca/compra no meio da frase não vira título nem ano', () => {
   for (const topo of ['Vendo ou troco por Cat 320D', 'Pago a diferença em Cat 320D', 'Aceito troca por Cat 320D', 'Compro Cat 320D']) {
@@ -579,4 +580,108 @@ test('rodada 7: "4500 H. Ano 2015" não é inicial de nome; \\r solto separa lin
   lerAnuncio(zwj);
   lerAnuncio(zwj.replace(/x$/, String.fromCodePoint(0x1f4de) + ' Cat 320D'));
   assert.ok(performance.now() - t0 < 1500, 'ZWJ em sequência demorou demais');
+});
+
+// Rodada 8 (ataque de três lentes): a máquina da TROCA, do ESTOQUE ou do PAGAMENTO nunca dá título, ano, horas nem km, e os formatos comuns
+// (cabeçalho "Confira:", garantia, "km de estrada", estoque no meio da linha, "Vendo ou troco", emoji de família) continuam lendo tudo.
+// Cada linha: [texto do anúncio, [título, ano, horas/km, cidade pública]]. Só nomes e cidades fictícios ou de lista pública.
+test('rodada 8: máquina de troca, de estoque ou de pagamento (em linha própria, em bloco, depois de seta/emoji) não vaza para o anúncio', () => {
+  for (const [texto, esperado] of [
+    ["Escavadeira Cat 320D\nTenho um Case 580 2012 5.000 h que dou de entrada\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Vendo Trator Zetor 7745\nR$ 300.000\nRio Verde - GO\nDisponíveis para pronta entrega: Cat 330B 2015, Case 580 2012", ["","","","Rio Verde - GO"]],
+    ["Máquina: Escavadeira\nMarca: Caterpillar\nModelo: 320D\nAno: 2018\nHoras: 4500\nR$ 300.000\nRio Verde - GO\nEm estoque: Cat 330B 2015, Case 580 2012", ["","2018","4500 h","Rio Verde - GO"]],
+    ["Vendo Trator Zetor 7745\nR$ 300.000\nRio Verde - GO\n📦 EM ESTOQUE 📦 Cat 330B 2015", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nTroca de Case 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nFaço troca do meu Case 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nAceito troca, Case 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nRio Verde - GO\nAceito pix, Valtra BM 125 2010 6.000 h", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Trator Zetor 7745\nRio Verde - GO\nAceito pix, cartão ou financiamento: 100 mil + Valtra BM 125 2010 6.000 h", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nCase 580 2012 5.000 h entra no negócio\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Trator Zetor 7745\nCase 580 2012 5.000 h entra no negócio\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Trator Zetor 7745\nCase 580 2012 5.000 h na troca\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nAceito troca em 👇\nCase 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nAceito troca em：\nCase 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nAceito troca em:\nHilux 2015 R$ 80.000\nCase 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nAceito troca em:\nCase 580 2012 5.000 h - Goiânia - GO\nValtra BM 125 2010 6.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nRio Verde - GO\nForma de pagamento: Valtra BM 125 2010 6.000 h", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nRio Verde - GO\nAceito pix: 100 mil e Valtra BM 125 2010 6.000 h", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Vendo Zetor 7745 2012\nR$ 100.000\nRio Verde - GO\nDisponíveis: Cat 330B 2015\nCase 580 2012", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nT/ por Case 580 2012 5.000 h\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Retroescavadeira Case 580L\nAceito troca - Hilux 2014 90.000 km\nRio Verde - GO\nR$ 250.000", ["Retroescavadeira Case 580L","","","Rio Verde - GO"]],
+    ["Retroescavadeira Case 580L\nAceito troca - Case 580N Ano 2012 Horímetro 5.000\nRio Verde - GO\nR$ 250.000", ["Retroescavadeira Case 580L","","","Rio Verde - GO"]],
+    ["Trator Valtra BM 125 2015\nPossibilidade de troca de Hilux 2014 80.000 km\nRio Verde - GO\nR$ 250.000", ["Trator Valtra BM 125 2015","2015","","Rio Verde - GO"]],
+    ["👤 Case 580 Peças Goiás\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Vendo escavadeira hidráulica 2018\nValtra BM 100 2008 5.500 horas na troca\nRio Verde - GO\nR$ 250.000", ["","","","Rio Verde - GO"]],
+    ["Case 580N 2012 5.000 horas entra no negócio\nEscavadeira hidráulica 2018\nRio Verde - GO\nR$ 250.000", ["","","","Rio Verde - GO"]],
+    ["Vendo escavadeira hidráulica 2018\nConfira nossas outras máquinas 👇\nCase 580N 2012 5.000 horas\nRio Verde - GO\nR$ 250.000", ["","","","Rio Verde - GO"]],
+    ["Vendo escavadeira hidráulica 2018\nAceito troca em:\nCase 580N 2012 5.000 horas\n\nValtra BM 100 2008 4.000 horas\nRio Verde - GO\nR$ 250.000", ["","","","Rio Verde - GO"]],
+    ["TRATOR VALTRA BM 125 2018\nAceito troca, carro ano 2015 em diante\nR$ 150.000\nRio Verde - GO", ["TRATOR VALTRA BM 125 2018","2018","","Rio Verde - GO"]],
+    ["TRATOR VALTRA BM 125 2018\nAceito troca, carro até 80.000 km\nR$ 150.000\nRio Verde - GO", ["TRATOR VALTRA BM 125 2018","2018","","Rio Verde - GO"]],
+    ["TRATOR VALTRA BM 125 2018\nAceito troca - Hilux 2015 80.000 km\nR$ 150.000\nRio Verde - GO", ["TRATOR VALTRA BM 125 2018","2018","","Rio Verde - GO"]],
+    ["TRATOR VALTRA BM 125 2018\nAceito troca - Escavadeira Cat 320D 2018 4500 h\nR$ 150.000\nRio Verde - GO", ["TRATOR VALTRA BM 125 2018","2018","","Rio Verde - GO"]],
+    ["Trator Valtra BM 125 2018\nTroca de Hilux 2015 80.000 km\nR$ 150.000\nRio Verde - GO", ["Trator Valtra BM 125 2018","2018","","Rio Verde - GO"]],
+    ["Trator Valtra BM 125 2018\nTroca de Case 580K 2012 5.000 horas\nR$ 150.000\nRio Verde - GO", ["Trator Valtra BM 125 2018","2018","","Rio Verde - GO"]],
+    ["Vendo maquina boa\nAceito:\nCase 580K Ano 2003 Horímetro 7777\nR$ 150.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Vendo maquina boa\nTroco por:\nCase 580K Ano 2003 Horímetro 7777\nR$ 150.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Vendo maquina boa\nCase 580K 2012 na troca\nR$ 150.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Vendo maquina boa\nCase 580K 2012 como parte do pagamento\nR$ 150.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018\nAceito troca em:\n\nCase 580K 2012 5.000 horas\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018\nAceito troca em:\nHilux 2015 80.000 km - SP\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Vendo maquina boa\n👤 Cat 320D Peças Goiânia\nR$ 150.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
+
+test('rodada 8: formatos comuns de anúncio continuam lendo título, ano, horas e km', () => {
+  for (const [texto, esperado] of [
+    ["Confira:\nEscavadeira Cat 320D 2018 4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Veja a máquina:\nEscavadeira Cat 320D 2018 4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Máquinas:\nEscavadeira Cat 320D 2018\n4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Novidade no nosso estoque: Escavadeira Cat 320D 2018 4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Acompanhe nossas ofertas: Escavadeira Cat 320D 2018 4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Vendo Escavadeira Cat 320D 2018 4.500 h na troca por trator\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 4.500 h - pago a diferença\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Troque seu equipamento por esta Escavadeira Cat 320D 2018 4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 com garantia - 4.500 horas\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Vendo ou troco Escavadeira Cat 320D 2018 4.500 h\nR$ 300.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Vendo Escavadeira Cat 320D\nConfira os detalhes abaixo:\nAno 2018\nHorímetro 4.500 h\nRio Verde - GO\nR$ 250.000", ["Escavadeira Cat 320D","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nAno 2018\nGarantia 90 dias • 4.500 horas\nR$ 250.000\nRio Verde - GO", ["Escavadeira Cat 320D","2018","4.500 h","Rio Verde - GO"]],
+    ["PÁ CARREGADEIRA VOLVO L60F\nAno 2013\nHorímetro 10500 - Pago a diferença\nR$ 303.000\nRio Verde - GO", ["PÁ CARREGADEIRA VOLVO L60F","2013","10500 h","Rio Verde - GO"]],
+    ["Ford Cargo 2429 Caminhão\nAno 2012\n39.000km de estrada\nR$ 225.000\nLONDRINA - PR", ["Ford Cargo 2429","2012","39.000 km","Londrina - PR"]],
+    ["Trator Valtra BM 125 2015\nMotor pegando de primeira - 4.500 horas\nRio Verde - GO\nR$ 250.000", ["Trator Valtra BM 125 2015","2015","4.500 h","Rio Verde - GO"]],
+    ["Trator Valtra BM 125\nAno 2015 - 2030 horas\nRio Verde - GO\nR$ 250.000", ["Trator Valtra BM 125","2015","2030 h","Rio Verde - GO"]],
+    ["Aceita cartão: Escavadeira Cat 320D 2018 4.500 horas, pneus 80%\nRio Verde - GO\nR$ 250.000", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["👤 Valtra BM 125 Peças Goiás\nTrator Valtra BM 125 2015\nHorímetro 4.500 h\nRio Verde - GO\nR$ 250.000", ["Trator Valtra BM 125 2015","2015","4.500 h","Rio Verde - GO"]],
+    ["👨\u200D👩\u200D👧\u200D👦 Escavadeira Cat 320D 2018 4.500 h\nRio Verde - GO\nR$ 250.000", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Caminhão Mercedes 1620 2015 | revisão ok | 280.000 km\nR$ 150.000\nRio Verde - GO", ["Caminhão Mercedes 1620 2015","2015","280.000 km","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - garantia de motor - 4500 horas\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018\nConfira os detalhes:\nAno 2018\nHorímetro 4500\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Vendo escavadeira\nConfira:\nEscavadeira Cat 320D 2018\nHorímetro 4500\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018\nVeja as condições:\nHorímetro 4500\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Caminhão Mercedes 1620 2015\n280.000 km de verdade\nR$ 150.000\nRio Verde - GO", ["Caminhão Mercedes 1620 2015","2015","280.000 km","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - em estoque - 4500 horas\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018\nEm estoque, Horímetro 4500\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 4500 horas, na troca aceito Hilux\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 | aceito de entrada | Horímetro 4500\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+    ["Vendo escavadeira\n👨\u200D👩\u200D👧 Escavadeira Cat 320D 2018\nHorímetro 4500\nR$ 150.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4500 h","Rio Verde - GO"]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
+
+test('rodada 8: emoji de família (ZWJ) no começo da linha é enfeite e não trava; texto gigante é cortado', () => {
+  const familia = String.fromCodePoint(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467, 0x200d, 0x1f466);
+  const a = lerAnuncio(familia + ' Escavadeira Cat 320D 2018 4.500 h\nRio Verde - GO');
+  assert.deepEqual(resumo8(a), ['Escavadeira Cat 320D 2018', '2018', '4.500 h', 'Rio Verde - GO']);
+  const t0 = performance.now();
+  lerAnuncio(familia.repeat(5000) + ' Cat 320D');
+  lerAnuncio('a-'.repeat(50000));
+  lerAnuncio('250 mil '.repeat(30000));
+  assert.ok(performance.now() - t0 < 2500, 'linha gigante demorou demais');
+});
+
+test('rodada 8: veículo do cliente em linha de entrada ("dou de entrada", "pego Hilux") não vaza km nem ano', () => {
+  for (const texto of [
+    'Escavadeira Cat 320D 2018\nTenho uma Hilux 2015 80.000 km que dou de entrada\nRio Verde - GO',
+    'Escavadeira Cat 320D 2018\nHilux 2015 80.000 km dou de entrada\nRio Verde - GO',
+    'Escavadeira Cat 320D 2018\nPego Hilux 2015 80.000 km\nRio Verde - GO',
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), ['Escavadeira Cat 320D 2018', '2018', '', 'Rio Verde - GO'], texto);
+  assert.deepEqual(resumo8(lerAnuncio('Vendo Escavadeira Cat 320D 2018 4500 h, dou de entrada e financio\nRio Verde - GO')), ['Escavadeira Cat 320D 2018', '2018', '4500 h', 'Rio Verde - GO']);
 });
