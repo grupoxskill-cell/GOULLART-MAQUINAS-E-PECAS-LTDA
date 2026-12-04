@@ -31,6 +31,22 @@ test("feed só leva máquina com preço numérico e foto, com os campos que o Go
   assert.doesNotMatch(feed, /GOUL-2|GOUL-3/);
 });
 
+test("disponibilidade do feed acompanha a situação da ficha", () => {
+  const base = { preco: "R$ 100.000", fotos: ["maquinas/x.jpg"], titulo: "Escavadeira Volvo" };
+  const feed = feedGoogle([
+    { ...base, slug: "a", referencia: "GOUL-A", situacao: "Disponível" },
+    { ...base, slug: "r", referencia: "GOUL-R", situacao: "Reservada" },
+    { ...base, slug: "v", referencia: "GOUL-V", situacao: "Vendida" },
+    { ...base, slug: "n", referencia: "GOUL-N", disponibilidadeConfirmada: false },
+    { ...base, slug: "c", referencia: "GOUL-C" },
+  ]);
+  const disp = (id) => feed.split("<item>").find((i) => i.includes(`<g:id>${id}<`))?.match(/<g:availability>(\w+)</)?.[1];
+  assert.equal(disp("GOUL-A"), "in_stock");
+  assert.equal(disp("GOUL-R"), "out_of_stock");
+  assert.equal(disp("GOUL-C"), "in_stock");
+  assert.doesNotMatch(feed, /GOUL-V|GOUL-N/);
+});
+
 test("feed gerado: cada item tem link e imagem do próprio site e preço em BRL", async () => {
   const feed = await readFile("_site/feed-google.xml", "utf-8");
   const itens = feed.split("<item>").slice(1);
