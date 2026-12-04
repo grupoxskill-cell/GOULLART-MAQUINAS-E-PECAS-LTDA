@@ -59,8 +59,9 @@ O servidor fala com o GitHub só pela API (`gh_curl` em `scripts/instalar-no-ser
 1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Repositório: só este. Permissão: *Contents: Read-only*.
 2. Guardar no servidor (o token é testado antes de gravar e fica em `/etc/goullart/github-token`, só root lê):
    `TOKEN='github_pat_...' bash scripts/instalar-github-token.sh`
-3. Rodar o instalador de novo. Com o repositório já privado, o próprio download do instalador também leva o token:
-   `curl -fsSL -H "Authorization: Bearer $(cat /etc/goullart/github-token)" -H 'Accept: application/vnd.github.raw' 'https://api.github.com/repos/grupoxskill-cell/GOULLART-MAQUINAS-E-PECAS-LTDA/contents/scripts/instalar-no-servidor.sh?ref=master' | bash`
+   Enquanto o repositório está público, o teste passa com qualquer token válido e o script avisa que o token ainda não foi conferido. Depois de deixar o repositório privado, rode o mesmo comando de novo: só aí o "TOKEN OK" prova que o token dá acesso.
+3. Rodar o instalador de novo. Com o repositório já privado, o próprio download do instalador também leva o token. O token vai por um arquivo de configuração do `curl`, nunca na linha de comando (onde outros usuários da VM poderiam vê-lo no `ps`):
+   `curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$(cat /etc/goullart/github-token)") -H 'Accept: application/vnd.github.raw' 'https://api.github.com/repos/grupoxskill-cell/GOULLART-MAQUINAS-E-PECAS-LTDA/contents/scripts/instalar-no-servidor.sh?ref=master' | bash`
 
 Atenção: o Radar manda a arte para o WhatsApp por um link público de `raw.githubusercontent.com` (`docs/radar.md`). Com o repositório privado esse link deixa de abrir; a arte precisa de outro endereço público antes da troca.
 

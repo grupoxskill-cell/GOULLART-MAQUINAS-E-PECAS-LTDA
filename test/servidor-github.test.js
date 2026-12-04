@@ -90,6 +90,21 @@ test('instalar-github-token: token recusado não grava nada; token certo fica s�
   assert.ok(!(certo.stdout + certo.stderr).includes(TOKEN));
   assert.equal((await readFile(arquivo, 'utf8')).trim(), TOKEN);
   assert.equal((await stat(arquivo)).mode & 0o777, 0o600);
+  assert.match(certo.stdout, /TOKEN OK/);
+  // Com o repositório ainda público, qualquer token válido passa: o script guarda, mas avisa que não conferiu o acesso.
+  exigeToken = false;
+  const publico = await comToken('github_pat_sem_acesso_a_este_repositorio');
+  assert.equal(publico.status, 0, publico.stdout + publico.stderr);
+  assert.match(publico.stdout, /NÃO CONFERIDO/);
+  assert.doesNotMatch(publico.stdout, /TOKEN OK/);
+  assert.ok(!(publico.stdout + publico.stderr).includes('github_pat_sem_acesso'));
+  await writeFile(arquivo, TOKEN + '\n');
+});
+
+test('README: o token do GitHub nunca vai na linha de comando do curl', async () => {
+  const readme = await readFile('README.md', 'utf8');
+  assert.doesNotMatch(readme, /-H\s+["']Authorization: Bearer \$\(/);
+  assert.match(readme, /curl -fsSL -K <\(printf 'header = "Authorization: Bearer %s"/);
 });
 
 test('o instalador só fala com o GitHub pela API (com token, se houver)', async () => {
