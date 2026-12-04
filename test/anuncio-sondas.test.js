@@ -193,6 +193,9 @@ test('"Aceita financiamento:" e "Compramos e vendemos:" no começo da linha não
   assert.equal(base('Compramos e vendemos: ESCAVADEIRA CAT 320D 2018', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, 'ESCAVADEIRA CAT 320D 2018');
   assert.equal(base('Aceito troca: Cat 330', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
   assert.equal(base('Aceito financiamento e troca por Cat 330', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
+  // Só o cabeçalho com dois pontos é isento: forma de pagamento no meio da frase continua cortando a linha (a máquina da troca não é a à venda).
+  assert.equal(base('Aceito dinheiro ou Escavadeira Cat 330 na troca', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
+  assert.equal(base('Compro e vendo Escavadeira Cat 330', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
 });
 
 test('km de endereço/distância e nome de loja "24 Horas" não viram horímetro; o ano da linha de cima não vira horas', () => {
