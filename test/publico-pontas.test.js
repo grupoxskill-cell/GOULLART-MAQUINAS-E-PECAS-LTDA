@@ -154,3 +154,23 @@ test('ADM: a lista do Radar traz título, ano e horas oficiais; o painel faz a a
   assert.match(via, /!interna && !m\.tituloPublico/);
   assert.doesNotMatch(via.replace(/interna \? m\.titulo/, '').replace(/interna \? m\.ano/, '').replace(/interna \? m\.horas/, ''), /\bm\.(?:ano|horas)\b/, 'a via do cliente usa anoOficial/horasOficiais');
 });
+
+test('API do Radar: "24.280 reais" e preço igual ao número não deixam a quantia virar modelo (achado do Codex, P2)', async () => {
+  const base0 = { fotosProntas: [], cidadePublica: 'Goiânia - GO' };
+  for (const [titulo, precoOrigem] of [['Caminhão Ford Cargo 24.280 reais', 24280], ['Caminhão Ford Cargo 24.280 reais', 250000], ['Caminhão VW 24.280 mil', 250000], ['Caminhão VW 24.280', 24280]]) {
+    const a = await receberOferta({ ...base0, titulo, precoOrigem }, []);
+    assert.doesNotMatch(a.item.titulo, /24\.280/, `${titulo} / ${precoOrigem}`);
+    assert.ok(a.item.avisos.some((x) => /reduzido/.test(x)), titulo);
+  }
+  // Sem preço igual e sem palavra de valor, o modelo do caminhão continua.
+  assert.equal((await receberOferta({ ...base0, titulo: 'Caminhão VW 24.280', precoOrigem: 250000 }, [])).item.titulo, 'Caminhão VW 24.280');
+});
+
+test('ano com intervalo ("2018/2019") já no título não é repetido no catálogo do ADM (achado do Codex, P2)', async () => {
+  const cookie = await entrar();
+  const item = await criar(cookie, { titulo: 'Escavadeira Hyundai R235LC-9 2018/2019', ano: '2018/2019' });
+  assert.equal((await enviar(cookie, `/adm/api/radar/${item.id}/publicar`, 'POST')).status, 200);
+  const catalogo = await (await fetch(base + '/adm/catalogo.json', { headers: { Cookie: cookie } })).text();
+  assert.match(catalogo, /Escavadeira Hyundai R235LC-9 2018\/2019/);
+  assert.doesNotMatch(catalogo, /2018\/2019 2018\/2019/);
+});
