@@ -3,10 +3,11 @@
   "ficha": "001",
   "referencia": "GOUL-273",
   "titulo": "Jet RXTX 325 RS",
-  "categoria": "Outros",
+  "categoria": "Outros equipamentos",
   "ano": "2026",
   "horas": "20 h",
-  "preco": "R$ 180.000 ou R$ 195.000",
+  "preco": "R$ 195.000",
+  "textoSite": "Jet ski RXTX 325 RS. Ano: 2026. Horímetro: 20 h. Com carreta esportiva e caixa térmica original: R$ 195.000. Sem a caixa térmica original: R$ 180.000. Confirme localização, disponibilidade e condições com a equipe.",
   "fotos": [
    "maquinas/001-jet-rxtx-325-rs-1.jpg"
   ],
@@ -157,7 +158,7 @@
   "ficha": "011",
   "referencia": "GOUL-288",
   "titulo": "Gerador 55 kVA - motor MWM",
-  "categoria": "Outros",
+  "categoria": "Geradores",
   "ano": "2009",
   "horas": "",
   "preco": "R$ 56.000",
@@ -172,7 +173,7 @@
   "ficha": "012",
   "referencia": "GOUL-289",
   "titulo": "Gerador 100 kVA - motor Caterpillar",
-  "categoria": "Outros",
+  "categoria": "Geradores",
   "ano": "2010",
   "horas": "",
   "preco": "R$ 82.000",
@@ -326,7 +327,7 @@
   "ficha": "022",
   "referencia": "GOUL-307",
   "titulo": "Cavalo mecânico Mercedes-Benz 2035 S",
-  "categoria": "Outros",
+  "categoria": "Caminhões",
   "ano": "2009",
   "horas": "241.220 km",
   "preco": "R$ 150.000",
@@ -419,7 +420,7 @@
   "categoria": "Pás-carregadeiras",
   "ano": "2019",
   "horas": "7.115 h",
-  "preco": "Preço sob consulta",
+  "preco": "R$ 355.000 cada",
   "fotos": [
    "maquinas/028-pa-carregadeira-john-deere-524k-1.jpg"
   ],
@@ -449,7 +450,7 @@
   "categoria": "Escavadeiras",
   "ano": "2019",
   "horas": "4.321 h",
-  "preco": "Preço sob consulta",
+  "preco": "R$ 450.000,00",
   "fotos": [
    "maquinas/030-escavadeira-hyundai-180-lc-9-1.jpg"
   ],
@@ -491,7 +492,7 @@
   "ficha": "033",
   "referencia": "GOUL-347",
   "titulo": "Conjunto: VW Fuscão 26260 + Ford Cargo",
-  "categoria": "Outros",
+  "categoria": "Caminhões",
   "ano": "2004/05 e 2008/09",
   "horas": "Fuscão: 300 mil km",
   "preco": "R$ 550.000 o conjunto",
@@ -595,6 +596,7 @@
  {
   "ficha": "radar-2026-10-22",
   "referencia": "RADAR-PC200-2018",
+  "published": false,
   "titulo": "Escavadeira Komatsu PC200",
   "categoria": "Escavadeiras",
   "ano": "2018",
@@ -951,5 +953,142 @@
    "assets/listings/jd350g-2022-4150-8.jpg"
   ],
   "textoSite": "Escavadeira John Deere 350G LC, ano 2022, com 4.150 horas informadas. O anúncio informa R$ 450.000 pela máquina e comissão de 6% a cargo do comprador (R$ 27.000), totalizando R$ 477.000 antes de frete. Localização, disponibilidade e condições a confirmar."
+ },
+ {
+   "ficha": "catalogo-2026-11-23",
+   "referencia": "GOUL-SANY75-2024-1500",
+   "locationPending": true,
+   "titulo": "Miniescavadeira SANY SY75C",
+   "categoria": "Escavadeiras",
+   "ano": "2024",
+   "horas": "1.500 h",
+   "preco": "R$ 309.000,00",
+   "fotos": [
+     "assets/listings/sany-sy75c-2024-1500-01-geral.jpg",
+     "assets/listings/sany-sy75c-2024-1500-02-lateral.jpg",
+     "assets/listings/sany-sy75c-2024-1500-03-cabine.jpg"
+   ],
+   "textoSite": "Miniescavadeira SANY SY75C, ano 2024, com 1.500 horas. Nota fiscal de origem, único dono e roda motriz em estado impecável, conforme informações fornecidas à GOULLART. Localização sob consulta. Fale agora com Jr. Goullart."
+ },
+ {
+   "ficha": "catalogo-2026-11-23",
+   "referencia": "GOUL-HY-2022-7190",
+   "locationPending": true,
+   "titulo": "Escavadeira Hyundai 220 LC-9S",
+   "categoria": "Escavadeiras",
+   "ano": "2022",
+   "horas": "7.190 h",
+   "preco": "R$ 410.000,00",
+   "fotos": [
+     "assets/listings/hyundai-220lc-9s-2022-7190-01-geral.jpg",
+     "assets/listings/hyundai-220lc-9s-2022-7190-02-frontal.jpg",
+     "assets/listings/hyundai-220lc-9s-2022-7190-03-lateral.jpg",
+     "assets/listings/hyundai-220lc-9s-2022-7190-04-roda-motriz.jpg"
+   ],
+   "textoSite": "Escavadeira Hyundai 220 LC-9S, ano 2022, com 7.190 horas. Nota fiscal de origem e ar-condicionado, conforme informações fornecidas à GOULLART. No estado de São Paulo, com cidade sob consulta. Fale agora com Jr. Goullart."
+ },
+ {
+   "ficha": "catalogo-2026-11-23",
+   "referencia": "GOUL-DYNAPAC-2024-850",
+   "locationPending": true,
+   "titulo": "Rolo Compactador Dynapac CA30",
+   "categoria": "Rolo Compactador",
+   "ano": "2024",
+   "horas": "850 h",
+   "preco": "R$ 600.000,00",
+   "fotos": [
+     "assets/listings/dynapac-ca30-2024-850-01-lateral.jpg",
+     "assets/listings/dynapac-ca30-2024-850-02-frontal.jpg",
+     "assets/listings/dynapac-ca30-2024-850-03-motor.jpg"
+   ],
+   "textoSite": "Rolo compactador Dynapac CA30, ano 2024, com 850 horas. Nota fiscal de origem, totalmente operacional e único dono, conforme informações fornecidas à GOULLART. Localização sob consulta. Fale agora com Jr. Goullart."
+ },
+ {
+   "ficha": "catalogo-2026-11-23",
+   "referencia": "GOUL-HX220L-2025-1764",
+   "locationPending": true,
+   "titulo": "Escavadeira Hyundai HX220L",
+   "categoria": "Escavadeiras",
+   "ano": "2025",
+   "horas": "1.764 h",
+   "preco": "R$ 730.000,00",
+   "fotos": [
+     "assets/listings/hyundai-hx220l-2025-1764-01-geral.jpg",
+     "assets/listings/hyundai-hx220l-2025-1764-02-cabine.jpg",
+     "assets/listings/hyundai-hx220l-2025-1764-03-painel.jpg",
+     "assets/listings/hyundai-hx220l-2025-1764-04-hidraulico.jpg",
+     "assets/listings/hyundai-hx220l-2025-1764-05-arrefecimento.jpg"
+   ],
+   "textoSite": "Escavadeira Hyundai HX220L, ano 2025, com 1.764 horas informadas e nota fiscal de origem. Localização sob consulta. Fale agora com Jr. Goullart."
+ },
+ {
+   "ficha": "catalogo-2026-11-23",
+   "referencia": "GOUL-HY-2023-689",
+   "locationPending": true,
+   "titulo": "Escavadeira Hyundai R220",
+   "categoria": "Escavadeiras",
+   "ano": "2023",
+   "horas": "689 h",
+   "preco": "R$ 560.000,00",
+   "fotos": [
+     "assets/listings/hyundai-r220-2023-689-01-frontal.jpg",
+     "assets/listings/hyundai-r220-2023-689-02-esteiras.jpg",
+     "assets/listings/hyundai-r220-2023-689-03-traseira.jpg",
+     "assets/listings/hyundai-r220-2023-689-04-cabine.jpg",
+     "assets/listings/hyundai-r220-2023-689-05-rodante.jpg"
+   ],
+   "textoSite": "Escavadeira Hyundai R220, ano 2023, com 689 horas e nota fiscal de origem, conforme informações fornecidas à GOULLART. Localização sob consulta. Fale agora com Jr. Goullart."
+ },
+ {
+  "ficha": "catalogo-GOUL-407",
+  "referencia": "GOUL-407",
+  "titulo": "Caminhão pipa Scania P310 B6X4",
+  "categoria": "Caminhões",
+  "ano": "2014",
+  "horas": "122.614 km",
+  "preco": "R$ 330.000",
+  "fotos": [
+   "assets/publicacoes/00003528-PHOTO-2026-09-28-10-20-21.webp"
+  ],
+  "status": null,
+  "confirmado_em": null,
+  "video": null,
+  "textoSite": "Caminhão pipa SCANIA P310 B6X4. Ano: 2014. Km: 122.614. Pronto para trabalhar. Confirme localização, disponibilidade e condições com a equipe."
+ },
+ {
+  "ficha": "catalogo-GOUL-NH-B95C-2024",
+  "referencia": "GOUL-NH-B95C-2024",
+  "titulo": "Retroescavadeira New Holland B95C",
+  "categoria": "Retroescavadeiras",
+  "ano": "2024",
+  "horas": "2.700 h e 3.900 h",
+  "local": "Minas Gerais (MG)",
+  "preco": "R$ 260.000,00 por unidade",
+  "fotos": [
+   "assets/listings/new-holland-b95c-2024-minas-gerais.webp"
+  ],
+  "status": null,
+  "confirmado_em": null,
+  "video": null,
+  "textoSite": "Duas retroescavadeiras New Holland B95C 2024 em Minas Gerais: uma com 2.700 h e outra com 3.900 h. Único dono e nota fiscal de origem. Preço por unidade: R$ 260.000,00. Falar agora com Jr. Goullart."
+ },
+ {
+  "ficha": "catalogo-GOUL-CASE-580N-2024",
+  "referencia": "GOUL-CASE-580N-2024",
+  "titulo": "Retroescavadeira Case 580N Série 2",
+  "categoria": "Retroescavadeiras",
+  "ano": "2024",
+  "horas": "3.000 h",
+  "local": "Minas Gerais (MG)",
+  "preco": "R$ 300.000,00",
+  "fotos": [
+   "assets/listings/case-580n-serie-2-2024-frente.webp",
+   "assets/listings/case-580n-serie-2-2024-lateral.webp",
+   "assets/listings/case-580n-serie-2-2024-traseira.webp"
+  ],
+  "status": null,
+  "confirmado_em": null,
+  "video": null,
+  "textoSite": "Retroescavadeira Case 580N Série 2, ano 2024, com 3.000 h e ar-condicionado. Único dono e nota fiscal de origem. 100% operacional, conforme informado. Localização em Minas Gerais. Falar agora com Jr. Goullart."
  }
 ]
