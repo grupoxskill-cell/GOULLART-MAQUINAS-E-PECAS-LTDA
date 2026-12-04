@@ -1,7 +1,7 @@
 // Gera o site estático em _site: arquivos públicos, catálogo de peças, uma página por máquina,
 // sitemap.xml e robots.txt. Usado pelo GitHub Actions (branch gh-pages) e pelo servidor via cron.
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { comSlugs, semVendidas, paginaMaquina, paginaCatalogo, sitemap, tiposDeMaquina, SITE, FICHAS_DA_VITRINE } from "../lib/paginas.js";
+import { comSlugs, semVendidas, paginaMaquina, paginaCatalogo, sitemap, feedGoogle, tiposDeMaquina, SITE, FICHAS_DA_VITRINE } from "../lib/paginas.js";
 
 await rm("_site", { recursive: true, force: true });
 await mkdir("_site/maquina", { recursive: true });
@@ -58,6 +58,8 @@ for (const path of await readdir('_site', {recursive: true})) {
   if (updated !== html) await writeFile(file, updated);
 }
 await writeFile("_site/sitemap.xml", sitemap(maquinas, await tiposDeMaquina()));
+// Feed das listagens gratuitas do Google Shopping (cadastrar no Merchant Center: /feed-google.xml).
+await writeFile("_site/feed-google.xml", feedGoogle(maquinas));
 // Mesma fonte em todas as páginas: as que não vêm do espelho recebem fonte-goullart.css.
 for (const rel of (await readdir("_site", { recursive: true })).filter((n) => n.endsWith(".html"))) {
   const f = `_site/${rel}`, html = await readFile(f, "utf-8");
