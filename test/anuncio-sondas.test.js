@@ -1105,3 +1105,53 @@ test('rodada 13: espaços e caracteres invisíveis (tab, separador de linha, lar
   const b = lerAnuncio("Vendo ou tro\u200Bco Escavadeira Cat 320D 2018 por Hil\u00ADux 80.000 km\nRio Verde - GO");
   assert.equal(b.horas, "");
 });
+test('rodada 14: veículo do cliente com "S10", "60 mil km", seta, "diferença" sem artigo, "Condição: pouco uso, pago diferença…" e invisíveis no lugar do espaço não vazam', () => {
+  const E = "Escavadeira Cat 320D 2018", R = "Rio Verde - GO", Z = "\u200B";
+  for (const [texto, esperado] of [
+    [`Escavadeira Cat 320D\nCondição: pouco uso, pago diferença em carro 2014 120.000 km\nR$ 350.000\n${R}`, ["Escavadeira Cat 320D", "", "", R]],
+    [`Trator Valtra BM 125 2010\nCondição: único dono e pago diferença em Onix Ano 2009 88.888 km\nR$ 180.000,00\nSorriso - MT`, ["Trator Valtra BM 125 2010", "2010", "", "Sorriso - MT"]],
+    [`Escavadeira Cat 320D\nCondição: tudo ok | pago diferença em moto 45.000 km\nR$ 180.000,00\n${R}`, ["Escavadeira Cat 320D", "", "", R]],
+    [`${E}\nTroco${Z}por${Z}Hilux 2015 80.000 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nAceito${Z}troca${Z}em${Z}Hilux 2015 80.000 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`Vendo ${E} - Hilux 80.000 km na t\u2066roca\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`Escavadeira Cat 320D\nAceito Hilux | Ano 2012 | 60 mil km\nR$ 350.000\n${R}`, ["Escavadeira Cat 320D", "", "", R]],
+    [`Vendo Escavadeira Cat 320D 2018 - Corolla 60 mil km na troca\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nEntrada facilitada com seu carro 👇\n2015 S10 80.000 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nEntrada facilitada com seu carro 👇\n1) 2012 Polo 45.000 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nEntrada facilitada com seu carro 👇\n- Ano 2018 S10 60000km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\n4.500 h\nR$ 350.000\n${R}\nEntrada facilitada com seu carro 👇\nAno 2013 S10 98.000 km`, [E, "2018", "4.500 h", R]],
+    [`${E}\nTroco por → Hilux | 88.888 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nTroco por - Hilux | 88.888 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nAceito troca por Hilux | 88.888 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nAceito troca em Hilux | 88.888 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E} | Aceito troca em Hilux | 80.000 km\nSorriso - MT`, [E, "2018", "", "Sorriso - MT"]],
+    [`${E}\nPago diferença em carro 2014 120.000 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nPago diferença em Hilux | 88.888 km\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`Vendo ${E} | Troco por trator | 7.777 h`, [E, "2018", "", ""]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
+test('rodada 14: "Horímetro 4.500 h - 2018", "4500h - 24 meses" e "Com 9.100 horas" seguem lendo; horário de visita (0800h às 1800h, 08:00 - 18:00, 8h às 18h) continua fora', () => {
+  const E = "Escavadeira Cat 320D 2018", R = "Rio Verde - GO";
+  for (const [texto, esperado] of [
+    [`${E}\nHorímetro 4.500 h - 2 anos de uso\nR$ 350.000\n${R}`, [E, "2018", "4.500 h", R]],
+    [`Escavadeira Cat 320D\nHorímetro 4.500 h - 2018\nR$ 350.000\n${R}`, ["Escavadeira Cat 320D", "", "4.500 h", R]],
+    [`Pá carregadeira Cat 950H - 4.500 horas\nR$ 350.000\n${R}`, ["Pá carregadeira Cat 950H", "", "4.500 h", R]],
+    [`${E} - 4.500 h - 350 mil\n${R}`, [E, "2018", "4.500 h", R]],
+    [`Escavadeira Cat 320D - 4.500h - 2018\n${R}`, ["Escavadeira Cat 320D", "", "4.500 h", R]],
+    [`Case 580N 2014 - 6.200 h - 180 mil\nSorriso/MT`, ["Case 580N 2014", "2014", "6.200 h", "Sorriso - MT"]],
+    [`Trator Valtra BM 125\nHorímetro 4.500 h - 3 pneus novos\n${R}`, ["Trator Valtra BM 125", "", "4.500 h", R]],
+    [`Pá Carregadeira Cat 950H 2012\n8.900 h - 12 meses de garantia\nGoiânia - GO`, ["Pá Carregadeira Cat 950H 2012", "2012", "8.900 h", "Goiânia - GO"]],
+    [`${E} - 4500h - 24 meses sem juros - Rio Verde/GO`, [E, "2018", "4500 h", R]],
+    [`Motoniveladora Cat 120K 2013\nTrabalhou 7.400 h a 7.500 h\nSinop - MT`, ["Motoniveladora Cat 120K 2013", "2013", "7.400 h", "Sinop - MT"]],
+    [`Escavadeira Cat 320D | Aceito troca | Ano 2018 Horímetro 4.500\nR$ 350.000\n${R}`, ["Escavadeira Cat 320D", "2018", "4.500 h", R]],
+    [`Escavadeira Cat 320D | Entrada facilitada | Ano 2018 Horímetro 4.500`, ["Escavadeira Cat 320D", "2018", "4.500 h", ""]],
+    [`Escavadeira Cat 320D, aceito pix - 2018 Revisada - 4.500 h\n${R}`, ["Escavadeira Cat 320D", "", "4.500 h", R]],
+    [`Motoniveladora Cat 140K 2013 | Aceito pix ou troca | Com 9.100 horas\nR$ 180.000,00\nLondrina/PR`, ["Motoniveladora Cat 140K 2013", "2013", "9.100 h", "Londrina - PR"]],
+    [`${E} | Aceito troca em carro | Apenas 4.500 horas\n${R}`, [E, "2018", "4.500 h", R]],
+    [`${E}\nCondição: ótimo estado, 4.500 horas, aceito troca\n${R}`, [E, "2018", "4.500 h", R]],
+    [`${E}\nVisitas: seg a sex - 0800h às 1800h\nR$ 350.000\n${R}`, [E, "2018", "", R]],
+    [`${E}\nHorário de atendimento: 8h às 18h\nHorímetro 4.500\n${R}`, [E, "2018", "4.500 h", R]],
+    [`${E}\nVisitas 08:00 - 18:00 | 4.500 h\n${R}`, [E, "2018", "4.500 h", R]],
+    [`${E}\nAtendimento das 07h às 17h30\n4.500 h\n${R}`, [E, "2018", "4.500 h", R]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
