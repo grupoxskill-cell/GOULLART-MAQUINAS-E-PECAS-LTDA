@@ -116,6 +116,12 @@ test('README: o token do GitHub nunca vai na linha de comando do curl', async ()
   assert.match(readme, /curl -fsSL -K <\(printf 'header = "Authorization: Bearer %s"/);
 });
 
+test('a trava da atualização automática fica em /run, não em /tmp (onde qualquer usuário a seguraria)', async () => {
+  const s = await readFile('scripts/instalar-no-servidor.sh', 'utf8');
+  assert.match(s, /flock -n \/run\/goullart-site\.lock /);
+  assert.doesNotMatch(s, /flock[^\n]*\/tmp\//);
+});
+
 test('o instalador só fala com o GitHub pela API (com token, se houver)', async () => {
   const s = await readFile('scripts/instalar-no-servidor.sh', 'utf8');
   assert.ok(!/raw\.githubusercontent|github\.com\/\$REPO\/archive/.test(s));
