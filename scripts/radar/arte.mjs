@@ -6,7 +6,7 @@ import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { formatarReais } from "../../lib/radar.js";
 import { cidadeConhecida } from "../../lib/municipios.js";
-import { tituloEhLimpo, tituloLimpo } from "../../lib/titulo-publico.js";
+import { anoPublico, horasPublicas, tituloEhLimpo, tituloLimpo } from "../../lib/titulo-publico.js";
 
 // Playwright vem instalado no ambiente (fora do projeto); require resolve pelo NODE_PATH global.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -25,6 +25,11 @@ if (!d.foto) {
 // A arte é peça pública (regra 3): título só da máquina e cidade só município; nome de revenda ou de fazenda não entra.
 if (!tituloEhLimpo(d.titulo)) {
   console.error(`${d.codigo ?? entrada}: título precisa ser só a máquina (tipo, marca, modelo, ano)${tituloLimpo(d.titulo) ? `; use: ${tituloLimpo(d.titulo)}` : ""}. Arte não gerada.`);
+  process.exit(3);
+}
+// Ano e horas também são peça pública: só o formato de ano e o de medição.
+if ((String(d.ano ?? "").trim() && !anoPublico(d.ano)) || (String(d.horas ?? "").trim() && !horasPublicas(d.horas))) {
+  console.error(`${d.codigo ?? entrada}: ano deve ser só o ano (ex.: 2018) e horas só a medição (ex.: 3.500 h). Arte não gerada.`);
   process.exit(3);
 }
 d.local = cidadeConhecida(d.local) || "";

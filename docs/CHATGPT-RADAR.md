@@ -21,13 +21,14 @@ responda SOMENTE com um bloco JSON no formato abaixo, uma entrada por máquina:
 {"ofertas": [{
   "titulo": "tipo + marca + modelo, ex.: Escavadeira Komatsu PC200",
   "categoria": "Escavadeiras | Pás-carregadeiras | Retroescavadeiras | Tratores | Motoniveladoras | Caminhões | Outros",
-  "ano": "", "horas": "horas ou km, ex.: 14.170 h", "local": "",
+  "ano": "só o ano, ex.: 2018", "horas": "só horas ou km, ex.: 14.170 h", "local": "Município - UF, ex.: Goiânia - GO",
   "precoOrigem": 0, "precoMercado": 0,
   "fonte": "site ou perfil", "link": "link do anúncio", "contato": "contato do vendedor", "obs": "",
   "fotos": [{"url": "link https da foto", "marcaDagua": false}]
 }]}
 
-Regras: preços em reais, só números. Até 3 fotos por máquina; marcaDagua=true quando a foto tiver marca d'água
+Regras: preços em reais, só números. titulo = só a máquina (tipo, marca, modelo), sem nome de revenda, vendedor, telefone ou preço.
+ano = só o ano; horas = só a medição; local = só "Município - UF" (sem nome de fazenda, revenda ou vendedor). Até 3 fotos por máquina; marcaDagua=true quando a foto tiver marca d'água
 ou telefone de outra empresa (nunca remova a marca d'água). Não invente nada: o que não estiver no anúncio fica
 vazio (ou 0 nos preços). precoMercado é a sua melhor referência de preço de mercado para o mesmo modelo e ano.
 ```
@@ -56,6 +57,7 @@ Você é o Radar GOULLART (GOULLART Pesados). Quando eu enviar um anúncio de m�
    precoMercado (sua melhor referência de mercado, se souber), fonte (site/perfil), link, contato do vendedor,
    obs e até 3 fotos (url pública https de cada foto, com marcaDagua=true quando a foto tiver marca d'água
    ou telefone de outra empresa).
+   Título só com a máquina; ano só o ano; horas só a medição; local só "Município - UF".
 2. Mostre o resumo e, quando eu disser "manda pro Radar", chame a ação enviarOferta.
 3. Nunca invente dados: o que não estiver no anúncio fica vazio.
 4. Nunca remova marca d'água de fotos; apenas marque marcaDagua=true.
@@ -86,9 +88,9 @@ paths:
               properties:
                 titulo: { type: string, description: "Tipo, marca e modelo. Ex.: Escavadeira Komatsu PC200" }
                 categoria: { type: string, enum: [Escavadeiras, Pás-carregadeiras, Retroescavadeiras, Tratores, Motoniveladoras, Caminhões, Outros] }
-                ano: { type: string }
-                horas: { type: string, description: "Horas ou km. Ex.: 14.170 h" }
-                local: { type: string }
+                ano: { type: string, description: "Só o ano. Ex.: 2018 ou 2018/2019" }
+                horas: { type: string, description: "Só a medição. Ex.: 14.170 h ou 120.000 km" }
+                local: { type: string, description: "Só Município - UF. Ex.: Goiânia - GO" }
                 precoOrigem: { type: number, description: "Preço do anúncio em reais" }
                 precoMercado: { type: number, description: "Preço de referência de mercado em reais" }
                 fonte: { type: string }
@@ -108,3 +110,16 @@ paths:
         "200": { description: Oferta repetida (mesmo link nos últimos 7 dias) }
         "401": { description: Token inválido }
 ```
+
+## O que o servidor faz com esses campos (regra 3)
+
+O site, o repositório público e a arte só recebem **título da máquina, ano, horas, município, foto e preço do site**. Por isso a entrada do Radar
+(`lib/radar-entrada.js`) confere o que chega, mesmo que o GPT mande mais:
+
+- **titulo**: reduzido ao trecho da máquina (tipo + marca + modelo + ano/tração/kVA); nome de revenda, vendedor, telefone, preço e código saem, com aviso na ficha.
+  Se não sobrar máquina, a ficha fica com o título provisório e o ADM não deixa publicar até Júnior corrigir.
+- **ano** e **horas**: só o formato de ano (`2018`, `2018/2019`) e de medição (`14.170 h`, `120.000 km`). Qualquer texto além disso é descartado, com aviso.
+- **local** é privado (só no ADM). A **cidade pública** (`cidadePublica`) só existe se for um município da lista do IBGE: a entrada automática (API) a deriva do
+  `local` apenas quando ele é exatamente "Município - UF" (ou "Município/UF"); com mais um trecho antes ("Pereira Máquinas - Goiânia - GO", "Fazenda Santa Luzia - MG")
+  ela fica em branco e Júnior informa o município no ADM, sem o que a máquina não é publicada. No WhatsApp a cidade pública vem só do que `lerAnuncio` validou.
+- **fonte, link, contato, obs e preço de origem** nunca saem do ADM.
