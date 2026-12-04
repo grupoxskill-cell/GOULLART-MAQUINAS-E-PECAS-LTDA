@@ -65,11 +65,17 @@ test('a escavadeira vendida sai das fontes estáticas e das importações do ADM
 });
 test('site público não traz telefones particulares, só o comercial (62) 99942-7276', async () => {
  const {readdirSync,statSync}=await import('node:fs');const {join}=await import('node:path');
- const proibidos=/99853-?1936|998531936|99252-?1936|992521936/;
+ // Lista de permissão: todo celular que aparecer tem de ser o comercial (ou o número de exemplo dos comentários).
+ // Assim nenhum telefone particular precisa ficar escrito neste arquivo, que é público.
+ const permitidos=new Set(['62999427276','999427276','62999998888','999998888']);
+ const comDdd=/(?<![\d.,])(?:\+?55[\s.-]*)?\(?(\d{2})\)?[\s.-]*(9[\s.-]?\d{4})[\s.-]?(\d{4})(?![\d.,]\d|\d)/g;
+ const semDdd=/(?<![\d.,(]|\d[\s).-]{1,3})(9\d{4})[\s.-]?(\d{4})(?![\d.,]\d|\d)/g;
+ const celulares=texto=>[...[...texto.matchAll(comDdd)].map(m=>m[1]+m[2]+m[3]),...[...texto.matchAll(semDdd)].map(m=>m[1]+m[2])].map(n=>n.replace(/\D/g,''));
+ assert.deepEqual(celulares('fale no (11) 9 8765-4321 ou wa.me/5511987654321 ou 98765-4321'),['11987654321','11987654321','987654321']);
  const achados=[];
- const varrer=pasta=>{for(const n of readdirSync(pasta)){const p=join(pasta,n);if(statSync(p).isDirectory()){if(!/^(assets|node_modules)$/.test(n))varrer(p);}else if(/\.(html|js|json|xml|txt)$/.test(n)&&proibidos.test(readFileSync(p,'utf8')))achados.push(p);}};
+ const varrer=pasta=>{for(const n of readdirSync(pasta)){const p=join(pasta,n);if(statSync(p).isDirectory()){if(!/^(assets|node_modules)$/.test(n))varrer(p);}else if(/\.(html|js|json|xml|txt)$/.test(n)&&celulares(readFileSync(p,'utf8')).some(c=>!permitidos.has(c)))achados.push(p);}};
  for(const pasta of ['espelho','public','lib','data'])varrer(new URL('../'+pasta,import.meta.url).pathname);
- assert.deepEqual(achados,[],'telefone particular em arquivo público');
+ assert.deepEqual(achados,[],'celular que não é o comercial em arquivo público');
 });
 
 test('máquinas autorizadas aparecem sem cidade preenchida e preservam as restrições de publicação', () => {

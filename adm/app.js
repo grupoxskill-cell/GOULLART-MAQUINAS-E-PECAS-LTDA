@@ -3,6 +3,7 @@
 const CATEGORIAS = ["Escavadeiras", "Pás-carregadeiras", "Retroescavadeiras", "Tratores", "Motoniveladoras", "Caminhões", "Outros"];
 const conteudo = document.getElementById("conteudo");
 let resumo = { margem: 20000 };
+const TITULO = document.title;
 
 function h(tag, props = {}, ...filhos) {
   const e = document.createElement(tag);
@@ -51,6 +52,11 @@ async function enviarFoto(arquivo) {
 
 // ---------- Login ----------
 function mostrarLogin() {
+  // Saída ou sessão expirada: a última tela (CRM, ficha interna, token recém-gerado) não fica guardada na página.
+  conteudo.replaceChildren();
+  resumo = { margem: 20000 };
+  document.title = TITULO;
+  document.getElementById("aviso").hidden = true;
   document.getElementById("app").hidden = true;
   document.getElementById("tela-login").hidden = false;
   document.getElementById("senha").focus();
@@ -73,6 +79,7 @@ document.getElementById("abas").addEventListener("click", (e) => {
   if (b) abrir(b.dataset.aba);
 });
 async function abrir(aba, pedidoId) {
+  document.title = TITULO;
   for (const b of document.querySelectorAll("#abas button")) b.toggleAttribute("aria-current", b.dataset.aba === aba);
   document.querySelectorAll("#abas button[aria-current]").forEach((b) => b.setAttribute("aria-current", "page"));
   conteudo.replaceChildren(h("p", { class: "muted" }, "Carregando…"));
@@ -231,11 +238,15 @@ function abrirProposta0006(m, interna, voltar) {
     onload:()=>{imprimir.disabled=false; estadoFoto.textContent="";},
     onerror:()=>{imprimir.disabled=!interna; estadoFoto.textContent="Foto indisponível. Reabra a ficha e confira o arquivo.";}
   }) : null;
+  // O nome sugerido para o PDF e a faixa vermelha deixam claro qual via é só da equipe: a interna traz preço de
+  // origem e o texto do anúncio, que nunca vão ao cliente (regra 3).
+  document.title = (interna ? "0006-INTERNO-nao-enviar-" : "0006-cliente-") + codigo;
+  const faixaInterna = () => h("p",{class:"prop-interno"},"Uso interno · não enviar ao cliente");
   const emissao = h("div",{class:"prop-emissao"},h("strong",{},"Modelo 0006"),h("span",{},"Emissão em "+emitida));
   const cabecalho = h("header",{class:"prop-topo"},h("img",{src:"/assets/brands/goullart-pesados-original.svg",alt:"GOULLART Pesados"}),emissao);
   const fatos = [["Referência",codigo],["Ano",m.ano],["Horas / km",m.horas],["Localização",local]].filter(([,v])=>v);
   const ficha = h("dl",{class:"prop-fatos"},fatos.map(([rotulo,valor])=>h("div",{},h("dt",{},rotulo),h("dd",{},valor))));
-  const documento = h("article",{class:"proposta-impressa"},cabecalho,
+  const documento = h("article",{class:"proposta-impressa"},interna ? faixaInterna() : "",cabecalho,
     h("div",{class:"prop-corpo"},h("p",{class:"prop-tipo"},interna ? "Uso interno · análise de negociação" : "Proposta comercial"),
       h("h1",{},m.titulo),ficha,imagem ? h("figure",{},imagem) : h("p",{},"Foto pendente"),
       h("div",{class:"prop-preco"},h("span",{},"Valor da máquina"),h("strong",{},reais(preco)))));
@@ -251,9 +262,10 @@ function abrirProposta0006(m, interna, voltar) {
     corpo.append(h("h2",{},"Próximo passo"),h("p",{},"Informe a cidade de entrega para a equipe confirmar a disponibilidade e cotar o frete."),
       h("p",{class:"prop-condicoes"},"Condições de pagamento e eventual troca serão definidas na negociação."));
   }
-  documento.append(h("footer",{class:"prop-rodape"},h("strong",{},"Equipe Goullart Agro Brasil"),h("a",{href:"https://wa.me/5562999427276"},"WhatsApp (62) 99942-7276")));
+  documento.append(interna ? faixaInterna()
+    : h("footer",{class:"prop-rodape"},h("strong",{},"Equipe Goullart Agro Brasil"),h("a",{href:"https://wa.me/5562999427276"},"WhatsApp (62) 99942-7276")));
   conteudo.replaceChildren(documento,h("div",{class:"op-acoes"},estadoFoto,imprimir,
-    h("button",{class:"btn sec",type:"button",onclick:voltar},"Voltar ao Radar")));
+    h("button",{class:"btn sec",type:"button",onclick:()=>{document.title=TITULO;voltar();}},"Voltar ao Radar")));
 }
 
 async function telaMaquinas(tipo) {

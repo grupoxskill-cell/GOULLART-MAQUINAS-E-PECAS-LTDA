@@ -19,9 +19,11 @@ await writeFile(join(base, 'pacote', `repo-${SHA.slice(0, 7)}`, 'index.html'), '
 const tarball = execFileSync('tar', ['-czf', '-', '-C', join(base, 'pacote'), '.']);
 
 let exigeToken = false;
+let anonimoFalha = false; // sonda sem token recebe 503: não prova que o repositório é privado
 const pedidos = [];
 const servidor = http.createServer((req, res) => {
   pedidos.push({ url: req.url, auth: req.headers.authorization || '' });
+  if (anonimoFalha && !req.headers.authorization) return res.writeHead(503).end();
   if (exigeToken && req.headers.authorization !== `Bearer ${TOKEN}`) return res.writeHead(404).end();
   if (req.url === `/repos/${REPO}/commits/gh-pages` || req.url === `/repos/${REPO}/commits/master`) return res.end(SHA);
   if (req.url === `/repos/${REPO}/tarball/${SHA}`) return res.end(tarball);
@@ -90,6 +92,28 @@ test('instalar-github-token: token recusado não grava nada; token certo fica s�
   assert.ok(!(certo.stdout + certo.stderr).includes(TOKEN));
   assert.equal((await readFile(arquivo, 'utf8')).trim(), TOKEN);
   assert.equal((await stat(arquivo)).mode & 0o777, 0o600);
+  assert.match(certo.stdout, /TOKEN OK/);
+  // Com o repositório ainda público, qualquer token válido passa: o script guarda, mas avisa que não conferiu o acesso.
+  exigeToken = false;
+  const publico = await comToken('github_pat_sem_acesso_a_este_repositorio');
+  assert.equal(publico.status, 0, publico.stdout + publico.stderr);
+  assert.match(publico.stdout, /NÃO CONFERIDO/);
+  assert.doesNotMatch(publico.stdout, /TOKEN OK/);
+  assert.ok(!(publico.stdout + publico.stderr).includes('github_pat_sem_acesso'));
+  // Sonda sem token que falha (503, sem rede) também não prova que o repositório é privado.
+  anonimoFalha = true;
+  const incerto = await comToken(TOKEN);
+  anonimoFalha = false;
+  assert.equal(incerto.status, 0, incerto.stdout + incerto.stderr);
+  assert.match(incerto.stdout, /NÃO CONFERIDO/);
+  assert.doesNotMatch(incerto.stdout, /TOKEN OK/);
+  await writeFile(arquivo, TOKEN + '\n');
+});
+
+test('README: o token do GitHub nunca vai na linha de comando do curl', async () => {
+  const readme = await readFile('README.md', 'utf8');
+  assert.doesNotMatch(readme, /-H\s+["']Authorization: Bearer \$\(/);
+  assert.match(readme, /curl -fsSL -K <\(printf 'header = "Authorization: Bearer %s"/);
 });
 
 test('o instalador só fala com o GitHub pela API (com token, se houver)', async () => {
