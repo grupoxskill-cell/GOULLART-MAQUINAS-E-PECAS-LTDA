@@ -47,8 +47,16 @@ test("disponibilidade do feed acompanha a situação da ficha", () => {
   assert.doesNotMatch(feed, /GOUL-V|GOUL-N/);
 });
 
-test("feed gerado: cada item tem link e imagem do próprio site e preço em BRL", async () => {
+test("feed estático só leva ofertas confirmadas (as mesmas do maquinas.json público)", async () => {
   const feed = await readFile("_site/feed-google.xml", "utf-8");
+  const confirmadas = new Set(JSON.parse(await readFile("_site/maquinas.json", "utf-8")).map((m) => m.codigoVitrine || m.referencia));
+  const ids = [...feed.matchAll(/<g:id>([^<]+)<\/g:id>/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id) => !confirmadas.has(id)), []);
+});
+
+test("feed gerado: cada item tem link e imagem do próprio site e preço em BRL", async () => {
+  // Itens de exemplo, porque o feed estático depende das confirmações do ADM (hoje pode estar vazio).
+  const feed = feedGoogle(JSON.parse(await readFile("_site/fichas-maquinas.json", "utf-8")));
   const itens = feed.split("<item>").slice(1);
   assert.ok(itens.length > 20, `só ${itens.length} itens no feed`);
   for (const item of itens) {

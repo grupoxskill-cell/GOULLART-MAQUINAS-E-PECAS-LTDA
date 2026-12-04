@@ -210,6 +210,10 @@ location = /sitemap.xml {
     proxy_pass http://127.0.0.1:$PORTA;
     proxy_set_header Host \$host;
 }
+location = /feed-google.xml {
+    proxy_pass http://127.0.0.1:$PORTA;
+    proxy_set_header Host \$host;
+}
 location = /api/interesse {
     proxy_pass http://127.0.0.1:$PORTA;
     proxy_set_header Host \$host;

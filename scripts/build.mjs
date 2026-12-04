@@ -59,7 +59,8 @@ for (const path of await readdir('_site', {recursive: true})) {
 }
 await writeFile("_site/sitemap.xml", sitemap(maquinas, await tiposDeMaquina()));
 // Feed das listagens gratuitas do Google Shopping (cadastrar no Merchant Center: /feed-google.xml).
-await writeFile("_site/feed-google.xml", feedGoogle(maquinas));
+// Cópia estática só com ofertas confirmadas; em produção o nginx encaminha /feed-google.xml ao servidor (ADM ao vivo).
+await writeFile("_site/feed-google.xml", feedGoogle(maquinas.filter(ofertaConfirmada)));
 // Mesma fonte em todas as páginas: as que não vêm do espelho recebem fonte-goullart.css.
 for (const rel of (await readdir("_site", { recursive: true })).filter((n) => n.endsWith(".html"))) {
   const f = `_site/${rel}`, html = await readFile(f, "utf-8");

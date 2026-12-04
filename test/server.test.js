@@ -101,10 +101,14 @@ test('Radar soma a margem e só aparece no site depois de publicar', async () =>
     assert.equal(r.status,200);
     return (await r.json()).conferidaEm;
   };
+  const noGoogle = async () => (await (await fetch(base+'/feed-google.xml')).text()).includes(`<g:id>${publicado.referencia}</g:id>`);
+  assert.equal(await noGoogle(),false,'sem confirmação não vai para o Google Shopping');
   const conferida = await confirmar('Disponível',null);
   assert.equal((await feed())[0].confirmado_em,conferida);
+  assert.equal(await noGoogle(),true,'confirmada como disponível entra no feed do Google');
   await confirmar('Vendida',conferida);
   assert.deepEqual(await feed(),[]);
+  assert.equal(await noGoogle(),false,'vendida sai do feed do Google');
   assert.equal((await fetch(base+'/maquina/'+publicado.slug+'.html')).status,404);
   assert.equal(publicado.fonte, undefined);
   assert.equal(publicado.obs, undefined);
