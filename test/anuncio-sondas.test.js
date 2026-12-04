@@ -844,3 +844,66 @@ test('rodada 9: "Veja mais fotos" não esconde o link; seta e dois-pontos no fim
   lerAnuncio(('Em estoque Cat 330B 2015, Case 580 2012\n').repeat(200));
   assert.ok(performance.now() - t0 < 1500, 'linha com muitas setas demorou demais');
 });
+
+// Rodada 10 (ataque de três lentes sobre a rodada 9): lista de troca com seta ("aceito como entrada 👇"), "Entrada |" e "na troca" em segmento próprio,
+// "Condições:", rodapé "Também tenho:", "Em estoque:" depois da vírgula, outra máquina do mesmo anúncio com a mesma numeração, série do modelo (140K x 140H,
+// 320D x 320 GC), outra marca com o mesmo número (Komatsu PC330, Hyundai R210) — nada disso vira título, ano, horas ou km da máquina à venda. Na dúvida, em branco:
+// Júnior completa no ADM. Cada linha: [texto do anúncio, [título, ano, horas/km, cidade pública]]. Só nomes e cidades fictícios ou de lista pública.
+test('rodada 10: máquina de troca, de estoque ou de outra série não vaza (lista com seta, "Entrada |", "na troca" em segmento, rodapé, série e marca do modelo)', () => {
+  for (const [texto, esperado] of [
+    ["Escavadeira Cat 320D 2018 - aceito como entrada 👇\nCase 580N 2012\n9.000 horas\nR$ 350.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - na troca 👇\nCase 580N 2012\n9.000 horas\nR$ 350.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - aceito troca 👇\nCase 580N 2012\n9.000 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - aceito troca em carro 👇\nHilux 2015\n80.000 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018\nEscavadeira Hyundai R320LC 2012 9.000 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 | Entrada | Hilux 2015 | 80.000 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 | Hilux 2015 | 80.000 km | na troca\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D\nCondições: Hilux 2015 80.000 km + diferença\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - dou como entrada 👇\nCase 580N 2012\n9.000 horas\nR$ 350.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 | Aceito pix. Hilux 2015 | 80.000 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - aceita troca 👇\nHilux 2013 77.777 km\nStrada 2011 88.888 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - Aceito como entrada 👇\nCase 580L 2013 7.777 h\nR$ 350.000\nRio Verde - GO", ["","","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 | Veja mais máquinas 👇\nHilux 2013 77.777 km\nStrada 2011 88.888 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - pego na troca 👇\nHilux 2013 77.777 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018. Também tenho:\nHilux 2013 77.777 km\nStrada 2011 88.888 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018, Em estoque:\nHilux 2013 77.777 km\nStrada 2011 88.888 km\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - confira nossas outras máquinas 👇\nAno 2013 Km 77.777\nAno 2011 Km 88.888\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Motoniveladora Cat 140K Ano 2013\nMotoniveladora Cat 140H Ano 2009 8.800 h\nR$ 250.000\nRio Verde - GO", ["Motoniveladora Cat 140K 2013","2013","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D Ano 2013\nCat 320 GC Ano 2009 8.800 h\nR$ 250.000\nRio Verde - GO", ["Escavadeira Cat 320D 2013","2013","","Rio Verde - GO"]],
+    ["Escavadeira Cat 330D Ano 2013\nKomatsu PC330 Ano 2009 8.800 h\nR$ 250.000\nRio Verde - GO", ["Escavadeira Cat 330D 2013","2013","","Rio Verde - GO"]],
+    ["Escavadeira Volvo EC210\nHyundai R210 Ano 2012 8.000 h\nR$ 250.000\nRio Verde - GO", ["Escavadeira Volvo EC210","","","Rio Verde - GO"]],
+    ["Caminhão VW Constellation 24.280\nAno 2014\nKm 480.000\nScania P280 2009 99.999 km\nR$ 250.000\nRio Verde - GO", ["Caminhão VW Constellation 24.280","2014","480.000 km","Rio Verde - GO"]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
+
+test('rodada 10: formatos comuns seguem lendo título, ano e horas ("pega firme", "Dou de entrada 30%", "Pego carro na troca | Financio em 60x", "Na troca avalio", "Entrada facilitada", "Em estoque.", "Caterpillar D6T")', () => {
+  for (const [texto, esperado] of [
+    ["Escavadeira Cat 320D 2018 | Aceito troca - Hilux 2015 80.000 km | 4.500 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018, pega firme, 4.500 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - Dou de entrada 30%\n4.500 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 4.500 horas | Loja Silva Máquinas Case 580N\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["OPORTUNIDADE! Vendo ou troco Escavadeira Cat 320D 2018 4.500 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - vendo ou troco - 4.500 horas", ["Escavadeira Cat 320D 2018","2018","4.500 h",""]],
+    ["Vendo ou troco Escavadeira Cat 320D 2018 4.500 horas, por ser única dona", ["Escavadeira Cat 320D 2018","2018","4.500 h",""]],
+    ["Escavadeira Cat 320D | Ano 2018 | Aceito troca | 4.500 horas\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D 2018","2018","4.500 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 - aceito pix, motor revisado, 4.500 horas", ["Escavadeira Cat 320D 2018","2018","4.500 h",""]],
+    ["Retroescavadeira Case 580N 2016 3.200 h, na troca avalio", ["Retroescavadeira Case 580N 2016","2016","3.200 h",""]],
+    ["Escavadeira Cat 320D\nEm estoque. Máquina com 4.500 horas\nAno 2018\nR$ 350.000\nRio Verde - GO", ["Escavadeira Cat 320D","2018","4.500 h","Rio Verde - GO"]],
+    ["R$ 350.000\nEm estoque: Escavadeira Cat 320D\nAno 2018 4.500 horas\nRio Verde - GO", ["Escavadeira Cat 320D","2018","4.500 h","Rio Verde - GO"]],
+    ["🚜 Retroescavadeira New Holland B95B\nAno: 2018 Horímetro 7633\nEm estoque: Cat 330B 2011 3.333 h\nValor 140 mil - Anápolis - GO\nGoiás Locações Ltda", ["Retroescavadeira New Holland B95B","2018","7633 h","Anápolis - GO"]],
+    ["Trator de esteira Cat D6T 2012\nCaterpillar D6T 2012 - 9.000 horas\nR$ 350.000\nRio Verde - GO", ["Trator de esteira Cat D6T 2012","2012","9.000 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018, 4.500 horas, caçamba da Cat 950H", ["Escavadeira Cat 320D 2018","2018","4.500 h",""]],
+    ["Escavadeira Cat 320D\nPega em qualquer terreno | Ano 2018 | Horas 4.500", ["Escavadeira Cat 320D","2018","4.500 h",""]],
+    ["Garantia: 3 meses Horímetro 4.500 h", ["","","4.500 h",""]],
+    ["Pá carregadeira CAT 950H\nCat 950 H 2012 5.000 horas\nR$ 350.000\nRio Verde - GO", ["Pá carregadeira CAT 950H","","5.000 h","Rio Verde - GO"]],
+    ["Vendo Retroescavadeira CAT 416E / Ano 2020 / 5.712 h / R$ 718.000 / Sorriso - MT", ["Retroescavadeira CAT 416E 2020","2020","5.712 h",""]],
+    ["Escavadeira Cat 320D\nAno de fabricação: 2014\nHoras 4.500", ["Escavadeira Cat 320D","2014","4.500 h",""]],
+    ["Escavadeira Hyundai R220LC-9 2019 | Pego carro na troca | Financio em 60x | Horímetro 7633\nR$ 350.000\nRio Verde - GO", ["Escavadeira Hyundai R220LC-9 2019","2019","7633 h","Rio Verde - GO"]],
+    ["Escavadeira Cat 320D 2018 | Pego carro na troca | Horímetro 6.200", ["Escavadeira Cat 320D 2018","2018","6.200 h",""]],
+    ["Escavadeira Cat 320D 2018 | Dou de entrada 30% | Horas: 3.800", ["Escavadeira Cat 320D 2018","2018","3.800 h",""]],
+    ["Escavadeira Cat 320D 2018 • Na troca avalio • Horímetro: 7633", ["Escavadeira Cat 320D 2018","2018","7633 h",""]],
+    ["Escavadeira Hyundai R220LC-9 2019 • Esteira nova • Entrada facilitada • 3.800 horas", ["Escavadeira Hyundai R220LC-9 2019","2019","3.800 h",""]],
+    ["Escavadeira Cat 320D 2018 - Na troca avalio - Horas: 4.500", ["Escavadeira Cat 320D 2018","2018","",""]],
+    ["Escavadeira Cat 320D 2018 / Na troca avalio / Horas: 4.500\nR$ 250.000\nGoiânia - GO", ["Escavadeira Cat 320D 2018","2018","","Goiânia - GO"]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
