@@ -17,8 +17,9 @@ const PHONE_ID = '123456789012';
 const APP_SECRET = 'ab'.repeat(16);
 const JPEG = await readFile(new URL('./radar-whatsapp.jpg', import.meta.url));
 
-// Graph API falsa: registra o que o servidor manda.
+// Graph API falsa: registra o que o servidor manda. `falhar.imagem = n` faz o n-ésimo envio de imagem (a partir de `vistas`) dar erro 500.
 const enviados = [];
+const falhar = { imagem: 0, vistas: 0 };
 const graph = createServer(async (req, res) => {
   const partes = []; for await (const p of req) partes.push(p);
   const corpo = Buffer.concat(partes);
@@ -28,7 +29,11 @@ const graph = createServer(async (req, res) => {
   if (req.method === 'GET' && u.pathname === '/midia/99999') { res.writeHead(200, { 'Content-Type': 'image/png' }).end(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(300, 1)])); return; }
   if (req.method === 'GET' && u.pathname.startsWith('/midia/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(JPEG); return; }
   if (req.method === 'POST' && u.pathname === `/v23.0/${PHONE_ID}/media`) { enviados.push({ tipo: 'media', tamanho: corpo.length }); res.end(JSON.stringify({ id: '777' })); return; }
-  if (req.method === 'POST' && u.pathname === `/v23.0/${PHONE_ID}/messages`) { enviados.push({ tipo: 'msg', ...JSON.parse(corpo) }); res.end(JSON.stringify({ messages: [{ id: 'wamid.x' }] })); return; }
+  if (req.method === 'POST' && u.pathname === `/v23.0/${PHONE_ID}/messages`) {
+    const msg = JSON.parse(corpo);
+    if (msg.type === 'image' && falhar.imagem > 0 && ++falhar.vistas === falhar.imagem) { res.writeHead(500).end(JSON.stringify({ error: { message: 'falha simulada' } })); return; }
+    enviados.push({ tipo: 'msg', ...msg }); res.end(JSON.stringify({ messages: [{ id: 'wamid.x' }] })); return;
+  }
   res.writeHead(404).end('{}');
 });
 graph.listen(4329);
@@ -332,7 +337,7 @@ test('revenda na linha da cidade e contato na linha da máquina: nada disso vira
   assert.ok(!semCidade.cidadePublica, 'nome do vendedor virou cidade pública');
 });
 
-test('o aprovador recebe TODAS as fotos que irão ao site (até 3), cada uma com o código', async () => {
+test('o aprovador recebe TODAS as fotos que irão ao site (até 3) antes do código e da instrução de SIM', async () => {
   const imagens = () => enviados.filter((e) => e.type === 'image');
   const antes = imagens().length;
   await postar(payload([foto(APROVADOR, '15151', 'ESCAVADEIRA JOHN DEERE 210G\nAno 2018\nHorímetro 7.100 horas\nR$ 251.000\nJataí - GO')]));
@@ -341,11 +346,37 @@ test('o aprovador recebe TODAS as fotos que irão ao site (até 3), cada uma com
   assert.ok(await ate(async () => imagens().length >= antes + 3, 8000), 'três imagens ao aprovador: ' + JSON.stringify(enviados.slice(-4).map((e) => e.text?.body || e.image?.caption || e.tipo)));
   const novas = imagens().slice(antes);
   assert.equal(novas.length, 3);
-  const codigo = /RADAR-\d{6}-\d{2}/.exec(novas[0].image.caption)?.[0];
-  assert.ok(codigo, 'a primeira leva a legenda de aprovação');
-  assert.match(novas[0].image.caption, new RegExp(`Responda SIM ${codigo}`));
-  assert.match(novas[1].image.caption, new RegExp(`${codigo} · foto 2 de 3`));
-  assert.match(novas[2].image.caption, new RegExp(`${codigo} · foto 3 de 3`));
+  // As extras vão primeiro e sem o código: só a última mensagem traz a legenda com o SIM.
+  assert.match(novas[0].image.caption, /foto 2 de 3/);
+  assert.match(novas[1].image.caption, /foto 3 de 3/);
+  assert.doesNotMatch(`${novas[0].image.caption}\n${novas[1].image.caption}`, /RADAR-|Responda SIM/);
+  const codigo = /RADAR-\d{6}-\d{2}/.exec(novas[2].image.caption)?.[0];
+  assert.ok(codigo, 'a última leva a legenda de aprovação com o código');
+  assert.match(novas[2].image.caption, new RegExp(`Responda SIM ${codigo}`));
+  // Entregues todas, a oferta fica liberada para o SIM por WhatsApp.
+  assert.ok(await ate(async () => (await radar()).find((r) => r.codigo === codigo && !r.aguardandoFotos), 5000), 'bloqueio de entrega retirado');
+});
+
+test('foto que falha no envio ao aprovador: nenhum código sai e o SIM por WhatsApp fica bloqueado (achado do Codex, P2)', async () => {
+  const mensagens = () => enviados.filter((e) => e.type === 'text').map((e) => e.text?.body || '');
+  const antes = enviados.length;
+  falhar.imagem = 2; falhar.vistas = 0; // a 2ª imagem enviada ao aprovador dá erro
+  try {
+    await postar(payload([foto(APROVADOR, '18181', 'ESCAVADEIRA JOHN DEERE 210G\nAno 2018\nHorímetro 7.250 horas\nR$ 252.000\nRio Verde - GO')]));
+    await postar(payload([foto(APROVADOR, '18182')]));
+    await postar(payload([foto(APROVADOR, '18183')]));
+    assert.ok(await ate(async () => mensagens().some((m) => /não consegui enviar todas as fotos/.test(m)), 8000), 'o aprovador é avisado da falha');
+  } finally { falhar.imagem = 0; }
+  const novas = enviados.slice(antes);
+  assert.doesNotMatch(JSON.stringify(novas), /RADAR-\d{6}/, 'nenhuma mensagem com código saiu');
+  assert.doesNotMatch(JSON.stringify(novas), /Responda SIM/);
+  const item = (await radar()).find((r) => r.precoOrigem === 252000);
+  assert.ok(item?.codigo && item.aguardandoFotos === true, 'a oferta fica bloqueada para o SIM por WhatsApp');
+  assert.ok(item.avisos.some((a) => /não entregues ao aprovador/.test(a)));
+  // Mesmo que o aprovador saiba o código (viu no ADM), o SIM por WhatsApp não publica.
+  await postar(payload([texto(APROVADOR, `SIM ${item.codigo}`)]));
+  assert.ok(await ate(async () => mensagens().some((m) => /bloqueado/.test(m) && m.includes(item.codigo)), 8000), 'o SIM é recusado com o motivo');
+  assert.notEqual((await radar()).find((r) => r.id === item.id).status, 'publicado');
 });
 
 test('anúncio sem município identificável ou sem título de máquina: o aprovador é avisado antes de responder SIM', async () => {

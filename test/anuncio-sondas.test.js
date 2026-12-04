@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lerAnuncio } from '../lib/whatsapp.js';
-import { tituloEhLimpo, tituloLimpo } from '../lib/titulo-publico.js';
+import { tituloEhLimpo, tituloLimpo, trechoDaMaquina } from '../lib/titulo-publico.js';
 
 const E = 'Escavadeira Cat 320D';
 const base = (...linhas) => lerAnuncio(linhas.join('\n'));
@@ -75,4 +75,23 @@ test('título com texto de outro alfabeto ou algarismos largos NÃO é "limpo" (
   for (const bom of [E, 'ESCAVADEIRA CAT 320D', 'Escavadeira Cat 320D 2018', 'Pá carregadeira Cat 950K 2018', 'Caminhão VW 31.330 6X4 2018/2019', 'Escavadeira Cat 320D • 2018']) {
     assert.equal(tituloEhLimpo(bom), true, bom);
   }
+});
+
+test('horímetro/km: o número inteiro ou nada (não corta "1.234.567 horas" em "1.234.5") — achado do Codex, P2', () => {
+  assert.equal(base(E, 'Horímetro 1.234.567 horas', 'R$ 250.000', 'Goiânia - GO').horas, '');
+  assert.equal(base(E, 'Km 1.234.567.890', 'R$ 250.000', 'Goiânia - GO').horas, '');
+  assert.equal(base(E, 'Horímetro 12.345 h', 'R$ 250.000', 'Goiânia - GO').horas, '12.345 h');
+  assert.equal(base(E, 'Horímetro: 3500. Ano 2018', 'R$ 250.000', 'Goiânia - GO').horas, '3500 h');
+  assert.equal(base(E, 'Km 120.000', 'R$ 250.000', 'Goiânia - GO').horas, '120.000 km');
+});
+
+test('número solto antes de celular sem DDD não vira modelo (achado do Codex, P2)', () => {
+  for (const l of ['Escavadeira Cat 3232 98123 - 4567', 'Escavadeira Cat 3232 98123 4567', 'Escavadeira Cat 3232 98123-4567', 'Escavadeira Cat 320 98123-4567']) {
+    assert.doesNotMatch(trechoDaMaquina(l), /3232|320|98123|4567/, l);
+    assert.doesNotMatch(lerAnuncio(`${l}\nAno 2018\nR$ 250.000\nGoiânia - GO`).titulo, /3232|98123|4567/, l);
+  }
+  // Com DDD ou com fixo completo depois, o modelo continua valendo.
+  assert.equal(trechoDaMaquina('Escavadeira Cat 320 (62) 98123-4567'), 'Escavadeira Cat 320');
+  assert.equal(trechoDaMaquina('Caminhão VW 1620 3321 - 4567'), 'Caminhão VW 1620');
+  assert.equal(trechoDaMaquina('Trator Valtra BM 125 62 98123 4567'), 'Trator Valtra BM 125');
 });
