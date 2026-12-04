@@ -27,17 +27,22 @@ if grep -qi '^x-oauth-scopes:' "$TMP/cabecalhos" 2>/dev/null; then
   echo "AVISO: este é um token clássico, com acesso amplo. Prefira um token fine-grained, só deste repositório, com Contents: Read-only."
 fi
 # Com o repositório ainda público, o teste acima passa com qualquer token válido. Só depois de privado ele prova o acesso.
-PUBLICO=0
-if curl -fsS -o /dev/null -H "X-GitHub-Api-Version: 2022-11-28" "$GH_API/repos/$REPO/commits/master" 2>/dev/null; then PUBLICO=1; fi
+# 200 = público; 404 = privado (a API não revela repositório privado a quem não tem acesso); qualquer outra resposta
+# (403, 5xx, sem rede) não prova nada.
+SONDA=$(curl -sS -o /dev/null -w '%{http_code}' -H "X-GitHub-Api-Version: 2022-11-28" "$GH_API/repos/$REPO/commits/master" 2>/dev/null || true)
 
 mkdir -p "$(dirname "$TOKEN_FILE")"
 chmod 700 "$(dirname "$TOKEN_FILE")"
 (umask 077; printf '%s\n' "$TOKEN" > "$TOKEN_FILE.tmp")
 chmod 600 "$TOKEN_FILE.tmp"
 mv "$TOKEN_FILE.tmp" "$TOKEN_FILE"
-if [ "$PUBLICO" = 1 ]; then
-  echo "TOKEN GUARDADO em $TOKEN_FILE, mas ainda NÃO CONFERIDO: o repositório está público, então qualquer token válido passa no teste."
-  echo "Depois de deixar o repositório privado, rode este script de novo com o mesmo token para confirmar que ele dá acesso."
-else
-  echo "TOKEN OK: guardado em $TOKEN_FILE. O site continua se atualizando mesmo com o repositório privado."
-fi
+case "$SONDA" in
+  404)
+    echo "TOKEN OK: guardado em $TOKEN_FILE. O site continua se atualizando mesmo com o repositório privado." ;;
+  200)
+    echo "TOKEN GUARDADO em $TOKEN_FILE, mas ainda NÃO CONFERIDO: o repositório está público, então qualquer token válido passa no teste."
+    echo "Depois de deixar o repositório privado, rode este script de novo com o mesmo token para confirmar que ele dá acesso." ;;
+  *)
+    echo "TOKEN GUARDADO em $TOKEN_FILE, mas NÃO CONFERIDO: não deu para saber se o repositório é privado (resposta '${SONDA:-sem resposta}' do GitHub)."
+    echo "Rode este script de novo mais tarde com o mesmo token." ;;
+esac

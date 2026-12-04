@@ -16,7 +16,7 @@ test('título legítimo passa inteiro', () => {
     'Retroescavadeira Case 580N 4x4 2019 cabinada', 'Pá carregadeira Volvo L60F', 'Mini escavadeira Bobcat E35', 'Rolo compactador Dynapac CA250',
     'Motoniveladora Caterpillar 140K', 'Escavadeira hidráulica sobre esteiras Komatsu PC200', 'Trator Massey Ferguson 4275', 'Escavadeira SANY SY135C',
     'Pá carregadeira Lonking CDM835', 'Retroescavadeira Cat 416 4x4', 'Caminhão VW Constellation 24.280', 'Caminhão VW Meteor 29.520',
-    'Pá carregadeira Hidromek 640', 'Gerador 100 kVA - motor Caterpillar', 'Trator New Holland TL75', 'Escavadeira Komatsu PC 200-8',
+    'Pá carregadeira Hidromek 640', 'Gerador 100 kVA - motor Caterpillar', 'Gerador 55 kVA - motor MWM', 'Pá carregadeira Forza FZBR 928K', 'Trator New Holland TL75', 'Escavadeira Komatsu PC 200-8',
   ]) assert.equal(trechoDaMaquina(titulo), titulo, titulo);
 });
 
@@ -45,6 +45,8 @@ test('nome de gente não fica no título, nem no meio, nem depois do ano', () =>
     ['Escavadeira Cat 320 John', 'Escavadeira Cat 320'],
     ['Escavadeira Cat 320 Ana 2018', 'Escavadeira Cat 320 2018'],
     ['Escavadeira Cat Carlos', 'Escavadeira Cat'],
+    ['Escavadeira CAT Carlos 320', 'Escavadeira CAT 320'],
+    ['Escavadeira Hidromek Carlos 320', 'Escavadeira Hidromek 320'],
     ['Escavadeira Cat 320 - Carlos Estrada', 'Escavadeira Cat 320'],
   ]) {
     assert.equal(trechoDaMaquina(linha), esperado, linha);
