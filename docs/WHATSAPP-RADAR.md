@@ -16,7 +16,8 @@ Regras que o código garante:
 - Fonte, vendedor, link e preço de origem ficam só no ADM. O site recebe título, ano, horas, foto e preço do site.
 - A mesma mensagem entregue duas vezes não repete a oferta; o mesmo anúncio (título + preço) em 7 dias também não.
 - O código `RADAR-AAMMDD-NN` nunca se repete no dia, mesmo se a oferta for apagada no ADM.
-- Telefone ou nome do vendedor no texto não entra no título público.
+- O título público é montado por gramática fechada (`lib/titulo-publico.js`): tipo + marca + modelo + ano/tração/kVA, tudo de lista fechada. Nome de vendedor ou de revenda, telefone (com ou sem DDD), link, perfil, preço sem "R$", placa e código nunca entram; sem tipo e marca ou modelo a linha é descartada e o título fica em branco para Júnior preencher no ADM.
+- A cidade pública só vale se o último trecho antes da UF for **exatamente** um município da lista do IBGE (`lib/municipios.js`). "Fazenda Santa Luzia - MG" ou "Contato: Carlos Machado - MG" deixam a cidade em branco; a cidade completa (campo privado `local`) fica só no ADM. **Publicar exige a cidade pública**: se faltar, o SIM volta com o motivo e Júnior informa o município no ADM.
 - A referência de mercado calculada fica na ficha: depois do SIM, a máquina ganha o selo de oferta no site quando está abaixo do mercado.
 - O token e o App Secret ficam só em `DATA_DIR/config.json` (0600). O painel nunca os mostra de volta. Nada disso vai para o GitHub.
 - Respostas livres do WhatsApp só podem ser enviadas até 24 h depois da última mensagem do aprovador para o número da empresa. Como o fluxo começa com ele encaminhando um anúncio, a janela está sempre aberta.

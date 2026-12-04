@@ -284,6 +284,15 @@ test('entrada do Radar: token, ficha interna, repetição e foto com marca d\'á
   assert.equal((await doRadar(comRevenda.id)).cidadePublica, 'Goiânia - GO');
   const comVendedor = await (await oferta({ titulo: 'Escavadeira Volvo EC140B cidade', precoOrigem: 210000, link: 'https://exemplo.com/anuncio/cidade-2', cidadePublica: 'Tratar com Carlos - GO', fotos: [{ dados: jpeg }] }, token)).json();
   assert.equal((await doRadar(comVendedor.id)).cidadePublica, '');
+  // Sem cidade pública (município) a oferta não publica; Júnior informa o município no ADM e então publica (regra 2).
+  const semCidade = await enviar(cookie, `/adm/api/radar/${comVendedor.id}/publicar`, 'POST');
+  assert.equal(semCidade.status, 400);
+  assert.match((await semCidade.json()).erro, /cidade/i);
+  assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}`, 'PUT', { cidadePublica: 'Fazenda Esperança - PB' })).status, 200);
+  assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}/publicar`, 'POST')).status, 400, 'nome de fazenda não é município');
+  assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}`, 'PUT', { cidadePublica: 'catalao/go' })).status, 200);
+  assert.equal((await doRadar(comVendedor.id)).cidadePublica, 'Catalão - GO');
+  assert.equal((await enviar(cookie, `/adm/api/radar/${comVendedor.id}/publicar`, 'POST')).status, 200);
   for (const id of [comRevenda.id, comVendedor.id]) assert.equal((await enviar(cookie, `/adm/api/radar/${id}`, 'DELETE')).status, 200);
 });
 
