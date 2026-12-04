@@ -478,3 +478,105 @@ test('rodada 6: "Cidade de X" e "Município de X" são rótulo; "Cidade Ocidenta
   assert.equal(cidade(`Cidade${nb}Ocidental - GO`), 'Cidade Ocidental - GO');
   assert.equal(cidade('Cidade: Rio Verde - GO'), 'Rio Verde - GO');
 });
+
+// ---------- Rodada 7: máquina de troca, estoque e rodapé nunca viram título, ano, horas nem km ----------
+const resumo = (a) => ({ titulo: a.titulo, ano: a.ano, horas: a.horas });
+const PESSOA = String.fromCodePoint(0x1f464);
+const FONE = String.fromCodePoint(0x1f4de);
+
+test('rodada 7: troca, estoque e rodapé de loja não vazam título, ano, horas nem km', () => {
+  for (const [linhas, esperado] of [
+    [[`${FONE} Volvo F7 - Peças e Serviços`, 'Ar condicionado, esteira nova', 'Retroescavadeira Cat 416E'], { titulo: 'Retroescavadeira Cat 416E', ano: '', horas: '' }],
+    [['Volvo F7 Peças/Serviços', 'Retroescavadeira Cat 416E'], { titulo: 'Retroescavadeira Cat 416E', ano: '', horas: '' }],
+    [['Vendo Escavadeira Cat', 'Aceito dinheiro: metade + Valtra BM 125 2010', 'Goiânia - GO'], { titulo: 'Escavadeira Cat', ano: '', horas: '' }],
+    [['Aceito pix: 100 mil + Valtra BM 125 2010 3.200 h', `${E} 2018`, 'Goiânia - GO'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [['🚜 ESCAVADEIRA HYUNDAI', 'Modelo: R220LC-9', 'Ano: 2014', 'Horas: 6.200', 'R$ 280.000', 'Goiânia - GO', '', 'Confira nossas outras máquinas: Cat 330B 2015 - Case 580N 2012'], { titulo: 'ESCAVADEIRA HYUNDAI', ano: '2014', horas: '6.200 h' }],
+    [['Vendo Trator Valtra', 'Goiânia - GO', '', 'Confira nosso estoque: Cat 330B 2015 5.000 horas'], { titulo: 'Trator Valtra', ano: '', horas: '' }],
+    [[`${E} 2018`, 'Goiânia - GO', 'Mais máquinas: Case 580 Ano 2012 5.000 horas'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [['Caminhão Scania R440 2015', 'Goiânia - GO', 'Em estoque: Scania R440 2012 - 400.000 km'], { titulo: 'Caminhão Scania R440 2015', ano: '2015', horas: '' }],
+    [[`${E} 2018`, 'Aceito troca em:', '- Scania R440 2012 400.000 km', '- Hilux 2015 80.000 km', 'Goiânia - GO'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [['Vendo Escavadeira Cat', 'Dou minha Case 580 2012 5.000 horas na troca', 'Goiânia - GO'], { titulo: 'Escavadeira Cat', ano: '', horas: '' }],
+    [[`${E} 2018`, 'Hilux Toyota 2015 80.000 km na troca', 'Goiânia - GO'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [[`Vendo ${E} 2018`, 'Recebemos Case 580 2012 5.000 horas', 'Goiânia - GO'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [[`Vendo ${E} 2018`, 'Dou de entrada Case 580 ano 2012', 'Goiânia - GO'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [[`Vendo ${E} 2018`, `${PESSOA} Case 580 2012 5.000 horas aceito como entrada`, 'Goiânia - GO'], { titulo: `${E} 2018`, ano: '2018', horas: '' }],
+    [['Compro e vendo: Cat 320D - Cat 330B - Case 580N', 'Goiânia - GO'], { titulo: '', ano: '', horas: '' }],
+    [[E, 'Permutamos por Case 580 Ano 2012 5000 horas', 'R$ 250.000', 'Rio Verde - GO'], { titulo: E, ano: '', horas: '' }],
+    [[E, 'Aceito troca em máquina menor:', 'Case 580', 'Ano 2012', '5000 horas', 'R$ 250.000', 'Rio Verde - GO'], { titulo: E, ano: '', horas: '' }],
+    [[E, 'Aceitando carro Fiat Toro ano 2018 40.000 km', 'R$ 250.000', 'Rio Verde - GO'], { titulo: E, ano: '', horas: '' }],
+    [[E, 'Entrada: Valtra BM 125 Ano 2014 4000 h', 'R$ 250.000', 'Rio Verde - GO'], { titulo: E, ano: '', horas: '' }],
+    [['Escavadeira Cat 320D Ano 2015 Horas 4500', 'R$ 250.000', 'Rio Verde - GO', 'Trabalhamos com: Case 580 2011 7777 horas'], { titulo: `${E} 2015`, ano: '2015', horas: '4500 h' }],
+    [['Escavadeira Cat 320D Ano 2015', 'Horas 4500', 'R$ 250.000', 'Rio Verde - GO', 'Também vendemos: Case 580 2011 7777 h'], { titulo: `${E} 2015`, ano: '2015', horas: '4500 h' }],
+    [['Escavadeira Hidráulica Sany SY215 Ano 2014 Horas 4500', 'Pagamos a diferença: Valtra BM 125 2014 4000 h', 'R$ 250.000', 'Rio Verde - GO'], { titulo: 'Escavadeira Hidráulica Sany SY215 2014', ano: '2014', horas: '4500 h' }],
+    [['Compro e vendo: Trator Valtra BM 125 Ano 2015 Horímetro 4500', 'R$ 250.000', 'Rio Verde - GO', 'Confira também: Case 580 Ano 2011 7777 h'], { titulo: 'Trator Valtra BM 125 2015', ano: '2015', horas: '4500 h' }],
+    [['Retroescavadeira JCB 3C 2015', 'Falar com Carlos (62) 99999-8888', 'Confira também: Case 580 Ano 2011', 'R$ 250.000', 'Rio Verde - GO'], { titulo: 'Retroescavadeira JCB 3C 2015', ano: '2015', horas: '' }],
+    [['Vendo retroescavadeira', `${PESSOA} Case 580 Agro Peças e Serviços`, 'R$ 250.000', 'Rio Verde - GO'], { titulo: '', ano: '', horas: '' }],
+    [['Vendo retroescavadeira', 'R$ 250.000', 'Rio Verde - GO', 'Veja nosso estoque: Trator Valtra BM 125 2015'], { titulo: '', ano: '', horas: '' }],
+    [['Vendo retroescavadeira', 'R$ 250.000', 'Rio Verde - GO', 'Confira nossos outros modelos: Cat 320D 2018, Case 580N 2012'], { titulo: '', ano: '', horas: '' }],
+  ]) assert.deepEqual(resumo(base(...linhas)), esperado, linhas.join(' / '));
+});
+
+test('rodada 7: anúncio comum com "peças novas", "serviços em dia", "transporte", "Máquinas Agrícolas" ou "em estoque" na linha continua com título', () => {
+  for (const [linha, titulo, ano] of [
+    ['Escavadeira Cat 320D 2018 peças novas na esteira', E + ' 2018', '2018'],
+    ['Retroescavadeira Case 580N 2014 transporte não incluso', 'Retroescavadeira Case 580N 2014', '2014'],
+    ['Escavadeira Cat-320D 2018 com peças novas', E + ' 2018', '2018'],
+    ['Escavadeira Cat/320D com peças novas', E, ''],
+    ['Escavadeira Cat 320D, peças novas', E, ''],
+    ['Caminhão Volvo FH-540 2018 serviços em dia', 'Caminhão Volvo FH-540 2018', '2018'],
+    ['Trator New Holland/TL75 2015 revisado, máquinas de linha', 'Trator New Holland TL75 2015', '2015'],
+    ['Trator Valtra BM 125 Máquinas Agrícolas', 'Trator Valtra BM 125', ''],
+    ['EM ESTOQUE ESCAVADEIRA CAT 320D 2018', 'ESCAVADEIRA CAT 320D 2018', '2018'],
+    ['Disponíveis para pronta entrega: Escavadeira Cat 320D 2018', E + ' 2018', '2018'],
+    ['Escavadeira Cat 320D 2018 - ex-locadora', E + ' 2018', '2018'],
+    ['ESCAVADEIRA CAT 320D JM Equipamentos', 'ESCAVADEIRA CAT 320D', ''],
+  ]) {
+    const a = base(linha, 'R$ 250.000', 'Rio Verde - GO');
+    assert.equal(a.titulo, titulo, linha);
+    assert.equal(a.ano, ano, linha);
+  }
+});
+
+test('rodada 7: horas e km — condição na mesma linha, manutenção, ano/modelo, "KM DE USO" e "negociável" não derrubam o valor real', () => {
+  const med = (...linhas) => base(...linhas, 'R$ 280.000', 'Rio Verde - GO').horas;
+  for (const [linhas, esperado] of [
+    [[`${E} 2018 - aceito troca - 4.500 horas - Goiânia GO`], '4.500 h'],
+    [['Cat 320D, financio em 60x, Ano 2018, 4.500 horas'], '4.500 h'],
+    [[E, 'Escavadeira Cat 320D, recebo propostas. Horas: 4.500. Ano 2018'], '4.500 h'],
+    [[E, 'Troca de rolamentos e bomba feita. Horímetro 4.500'], '4.500 h'],
+    [[E, 'Troca de motor: Horímetro 4500'], '4500 h'],
+    [[E, 'Óleo trocado às 4300 h, horímetro 4500'], '4500 h'],
+    [[E, 'Pneus trocados. Motor com 4500 horas'], '4500 h'],
+    [['Trator Valtra BM 125', 'Ano 2015/2016 Horas 4500'], '4500 h'],
+    [['Trator Valtra BM 125', 'Ano: 2015 Horas 4500'], '4500 h'],
+    [['Trator Valtra BM 125', 'Horímetro marcando 2000'], '2000 h'],
+    [['Trator Valtra BM 125', '4500 horas negociável'], '4500 h'],
+    [[E, 'Cat 320D 4500 horas negócio sério'], '4500 h'],
+    [['Caminhão Volvo FH 460', 'Ano 2015/2016 Km 120.000'], '120.000 km'],
+    [['Caminhão Volvo FH 460', '120.000 KM DE USO'], '120.000 km'],
+    [['Caminhão Scania R440 2015 380.000 KM DE USO'], '380.000 km'],
+    [['Caminhão Volvo FH 460', 'Quilometragem real: 350.000'], '350.000 km'],
+    [['Caminhão Mercedes-Benz 1318 - Ano/Modelo 2004/2004 - Rodados 917 mil km - 💲 138.000 - 📍 Uberlândia - MG - Nota fiscal - 📞 (67) 3867-5749'], '917.000 km'],
+    [['PÁ CARREGADEIRA', 'Marca: Cat', 'Modelo: 950H', 'Ano 2012'], ''],
+    [[E, 'Garantia de 6 meses ou 1000 horas'], ''],
+    [[E, 'Próxima revisão com 4500 h'], ''],
+    [[E, 'Intervalo de manutenção 250 h'], ''],
+    [[E, 'Entrega até 2.000 km'], ''],
+    [[E, 'a 1.200 km da capital'], ''],
+    [[E, '1200 km de distância'], ''],
+    [[E, '1.200 km de sao paulo'], ''],
+    [[E, 'Horímetro: 4.500,5'], ''],
+    [[E, 'Horímetro: 4500,0'], ''],
+  ]) assert.equal(med(...linhas), esperado, linhas.join(' / '));
+});
+
+test('rodada 7: "4500 H. Ano 2015" não é inicial de nome; \\r solto separa linhas; sequência de emoji com ZWJ não trava', () => {
+  assert.equal(trechoDaMaquina('Trator Valtra BM 125 4500 H. Ano 2015'), 'Trator Valtra BM 125');
+  const a = lerAnuncio('Escavadeira Cat 320D\r\rAno 2015\rHorímetro 4500\rR$ 250.000\rRio Verde - GO');
+  assert.deepEqual([a.titulo, a.ano, a.horas, a.cidadePublica], [E, '2015', '4500 h', 'Rio Verde - GO']);
+  const zwj = String.fromCodePoint(0x1f600, 0x200d).repeat(20000) + 'x';
+  const t0 = performance.now();
+  lerAnuncio(zwj);
+  lerAnuncio(zwj.replace(/x$/, String.fromCodePoint(0x1f4de) + ' Cat 320D'));
+  assert.ok(performance.now() - t0 < 1500, 'ZWJ em sequência demorou demais');
+});
