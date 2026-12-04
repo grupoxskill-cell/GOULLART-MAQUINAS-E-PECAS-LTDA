@@ -141,3 +141,76 @@ test('despedida ("Att", "Abraço", "Obrigado") antes do nome não vira cidade p�
   assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Obrigado Carlos Machado - MG').cidadePublica, '');
   assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Machado - MG').cidadePublica, 'Machado - MG');
 });
+
+// ---------- rodada 4 do ataque ----------
+test('telefone fixo sem DDD seguido do ano não deixa pedaço no título (o ano não completa telefone)', () => {
+  for (const l of ['Escavadeira Cat - 3232 4567 - 2018', 'Escavadeira Cat - 9999 8888 2018', 'Escavadeira Cat - 322 4567 2018', 'Escavadeira Cat - 3232 4567']) {
+    assert.equal(trechoDaMaquina(l), 'Escavadeira Cat', l);
+  }
+  assert.equal(base('ESCAVADEIRA CAT 3232 4567 2018', 'R$ 250.000', 'Goiânia - GO').titulo, 'ESCAVADEIRA CAT');
+  // Com o fixo completo depois do modelo (sem ano colado), o modelo continua valendo.
+  assert.equal(trechoDaMaquina('Caminhão VW 1620 3321 - 4567'), 'Caminhão VW 1620');
+});
+
+test('sufixo M igual ao preço citado (250M com R$ 250.000) não vira modelo; M com outro preço continua', () => {
+  assert.equal(base('Escavadeira Cat 250M', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, 'Escavadeira Cat');
+  assert.equal(base('Pá carregadeira Cat 950M', 'Ano 2018', 'R$ 400.000', 'Goiânia - GO').titulo, 'Pá carregadeira Cat 950M');
+});
+
+test('sigla de revenda (letra + 1 algarismo: A1, M3, R3, G2) não é modelo; Cat D6 e D8T continuam', () => {
+  assert.equal(base('Tratores Valtra A1', 'Trator Valtra BM 125', 'Ano 2015', 'R$ 150.000', 'Rio Verde - GO').titulo, 'Trator Valtra BM 125');
+  assert.equal(base('Máquinas Cat R3', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
+  assert.equal(base('Locação M3 Volvo', 'Escavadeira Volvo EC210B', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, 'Escavadeira Volvo EC210B');
+  assert.equal(base('JD A1 Tratores', 'Trator John Deere 6110J', 'Ano 2013', 'R$ 180.000', 'Morrinhos - GO').titulo, 'Trator John Deere 6110J');
+  for (const l of ['ESCAVADEIRA CAT - M3 MÁQUINAS', 'ESCAVADEIRA CAT (A1 MÁQUINAS)', 'Escavadeira Cat - A1 Tratores', 'Escavadeiras Cat G2']) {
+    assert.doesNotMatch(trechoDaMaquina(l), /\b(?:A1|M3|G2)\b/, l);
+  }
+  assert.equal(trechoDaMaquina('Trator de esteira Cat D6'), 'Trator de esteira Cat D6');
+  assert.equal(trechoDaMaquina('Trator de esteira Caterpillar D8T'), 'Trator de esteira Caterpillar D8T');
+});
+
+test('emoji enfeitando o início da linha da máquina (inclusive composto) não apaga o título; nome depois do emoji segue sendo contato', () => {
+  for (const l of ['👨‍🌾 TRATOR VALTRA BM 125 4x4', '🧑‍🌾 TRATOR VALTRA BM 125 4x4', '☎️ TRATOR VALTRA BM 125 4x4', '💬 TRATOR VALTRA BM 125 4x4', '🧑‍🔧 TRATOR VALTRA BM 125 4x4']) {
+    assert.equal(base(l, 'Ano 2015', 'R$ 150.000', 'Rio Verde - GO').titulo, 'TRATOR VALTRA BM 125 4x4', l);
+  }
+  const nome = base('👤 Carlos Escavadeira Cat 320D', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO');
+  assert.equal(nome.titulo, '');
+  assert.equal(base('👤 Carlos Machado - MG', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').cidadePublica, 'Goiânia - GO');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', '👨‍🌾 Zé Doca - MA').cidadePublica, '');
+});
+
+test('horas, km e litros logo depois do modelo não derrubam o modelo', () => {
+  assert.equal(trechoDaMaquina('Escavadeira Cat 320 500 horas'), 'Escavadeira Cat 320');
+  assert.equal(trechoDaMaquina('Trator Valtra BM 125 4500 horas'), 'Trator Valtra BM 125');
+  assert.equal(trechoDaMaquina('Retroescavadeira Cat 416 300 H'), 'Retroescavadeira Cat 416');
+  assert.equal(trechoDaMaquina('Caminhão pipa Mercedes-Benz 1718 8000 litros'), 'Caminhão pipa Mercedes-Benz 1718');
+  // Sem medida, o grupo de 3 algarismos continua suspeito de ser preço ou telefone.
+  assert.equal(trechoDaMaquina('Escavadeira Cat 320 500 neg'), 'Escavadeira Cat');
+});
+
+test('"Aceita financiamento:" e "Compramos e vendemos:" no começo da linha não descartam a máquina; troca continua cortando', () => {
+  assert.equal(base('Aceita financiamento: ESCAVADEIRA CAT 320D 2018', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, 'ESCAVADEIRA CAT 320D 2018');
+  assert.equal(base('Compramos e vendemos: ESCAVADEIRA CAT 320D 2018', 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, 'ESCAVADEIRA CAT 320D 2018');
+  assert.equal(base('Aceito troca: Cat 330', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
+  assert.equal(base('Aceito financiamento e troca por Cat 330', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').titulo, E);
+});
+
+test('km de endereço/distância e nome de loja "24 Horas" não viram horímetro; o ano da linha de cima não vira horas', () => {
+  const lerHoras = (...l) => base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', ...l).horas;
+  assert.equal(lerHoras('BR-153 km 502'), '');
+  assert.equal(lerHoras('Fica a 120 km de Goiânia'), '');
+  assert.equal(lerHoras('Rodovia GO-060 km 1.200'), '');
+  assert.equal(base('Tratores 24 Horas', E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO').horas, '');
+  assert.equal(base('Escavadeira Hyundai 320D', 'Ano 2018', 'Horas: 7.500', 'R$ 250.000', 'Goiânia - GO').horas, '');
+  assert.equal(lerHoras('Horímetro 80'), '80 h');
+  assert.equal(lerHoras('3.500 horas'), '3.500 h');
+  assert.equal(lerHoras('Km 120.000'), '120.000 km');
+});
+
+test('município que começa com "Cidade" não perde a palavra; "Cidade:" continua sendo rótulo', () => {
+  const a = base(E, 'Ano 2018', 'R$ 250.000', 'Cidade Ocidental - GO');
+  assert.equal(a.cidadePublica, 'Cidade Ocidental - GO');
+  assert.equal(a.local, 'Cidade Ocidental - GO');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Cidade: Goiânia - GO').cidadePublica, 'Goiânia - GO');
+  assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', 'Cidade: Rio Verde - GO').cidadePublica, 'Rio Verde - GO');
+});
