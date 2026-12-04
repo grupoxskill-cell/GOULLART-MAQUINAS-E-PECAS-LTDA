@@ -166,6 +166,14 @@ test('API do Radar: "24.280 reais" e preço igual ao número não deixam a quant
   assert.equal((await receberOferta({ ...base0, titulo: 'Caminhão VW 24.280', precoOrigem: 250000 }, [])).item.titulo, 'Caminhão VW 24.280');
 });
 
+test('API do Radar: título sem a palavra "caminhão" mas com marca de caminhão (Ford Cargo, Hino, Volvo FH…) vai para a categoria Caminhões (achado do Codex, P2)', async () => {
+  const base0 = { fotosProntas: [], cidadePublica: 'Goiânia - GO' };
+  for (const [titulo, categoria] of [['Ford Cargo 2429', 'Caminhões'], ['Hino 1618', 'Caminhões'], ['Volvo FH 460', 'Caminhões'], ['Basculante Mercedes-Benz 2726', 'Caminhões'],
+    ['Trator Ford 6610', 'Tratores'], ['Volvo EC210', 'Outros']]) {
+    assert.equal((await receberOferta({ ...base0, titulo }, [])).item.categoria, categoria, titulo);
+  }
+});
+
 test('ano com intervalo ("2018/2019") já no título não é repetido no catálogo do ADM (achado do Codex, P2)', async () => {
   const cookie = await entrar();
   const item = await criar(cookie, { titulo: 'Escavadeira Hyundai R235LC-9 2018/2019', ano: '2018/2019' });
