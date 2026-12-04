@@ -193,3 +193,11 @@ test('anúncio com fazenda numa linha e município na outra: a cidade pública v
   const b = lerAnuncio('ESCAVADEIRA CAT 320D\nAno 2018\nR$ 250.000\nFazenda Esperança - PB');
   assert.equal(b.cidadePublica, '');
 });
+
+test('NNNk depois de uma linha de modelo é preço, não modelo (só as séries K conhecidas ficam)', () => {
+  for (const preco of ['250k', '185k', '300k', '99k'])
+    for (const base of ['Caminhão VW Cargo', 'Caminhão VW Constellation', 'Pá carregadeira Forza FZBR', 'Trator Case Puma', 'Caminhão Ford Cargo'])
+      assert.equal(trechoDaMaquina(`${base} ${preco}`), base, `${base} ${preco}`);
+  assert.equal(trechoDaMaquina('Pá carregadeira Forza FZBR 928K'), 'Pá carregadeira Forza FZBR 928K');
+  assert.equal(lerAnuncio('Caminhão VW Cargo 250k\nAno 2018\nR$ 250.000\nGoiânia - GO').titulo, 'Caminhão VW Cargo');
+});
