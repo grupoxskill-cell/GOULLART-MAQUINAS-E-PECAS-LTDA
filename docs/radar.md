@@ -60,13 +60,7 @@ O iZap é usado pelas ferramentas `mcp__Izap__*`. O negócio é `API AGRO GOULLA
 6. Para cada barata, crie o código `RADAR-AAMMDD-NN` com a data de hoje, sem repetir códigos já usados no histórico.
 7. **Arte com a foto original.** Esta conversa não consegue baixar fotos, então quem baixa é o GitHub (`.github/workflows/radar-arte.yml`):
    - Pegue o link da **foto original**. Num anúncio de site (OLX etc.), use `mcp__TinyFish__fetch_content` com `image_links=true` e escolha a foto principal em tamanho grande, `.jpg`; na OLX é a de `og.image`, `img.olx.com.br/images/...jpg`. Numa foto encaminhada no WhatsApp, use o `download_url` de `download_media`, que vale 1 hora.
-   - Na branch `radar-fila`, crie `fila/RADAR-AAMMDD-NN.json` com `{codigo, titulo, ano, horas, precoSite, local, fotoUrl}`. Só dados públicos: o `local` é "Cidade - UF". Faça commit e push:
-     ```sh
-     git fetch origin radar-fila && git worktree add /tmp/fila origin/radar-fila
-     # escreva os arquivos em /tmp/fila/fila/, depois:
-     cd /tmp/fila && git add fila && git commit -m "Radar: fila RADAR-AAMMDD-NN" && git push origin HEAD:radar-fila
-     ```
-   - Em 2 a 4 minutos, o GitHub baixa a foto, gera a arte, apaga o pedido da fila e grava `RADAR-AAMMDD-NN.png` (a arte) e `RADAR-AAMMDD-NN-foto.<ext>` (a foto original) na branch `radar-artes`. Para conferir: `git fetch origin radar-artes && git ls-tree --name-only origin/radar-artes`. Tente a cada 30 segundos, por até 8 minutos.
+   - **Fluxo legado desativado para disparo automático:** a branch `radar-fila` não inicia mais este workflow por `push`. Não dependa de commit de JSON para gerar arte. O Radar vigente é executado no servidor; este workflow antigo permanece apenas para acionamento manual excepcional via GitHub Actions (`workflow_dispatch`), quando explicitamente necessário e autorizado. Não use este procedimento como rotina normal nem prometa geração automática em 2 a 4 minutos.
    - Se não aparecer, ou se a foto não baixou (o GitHub registra um aviso e a arte sai sem foto), gere a arte aqui sem foto com `node scripts/radar/arte.mjs arte.json RADAR-AAMMDD-NN.png`. Depois faça commit dela na `radar-artes` e diga na legenda que foi sem foto.
    - Link da arte: `https://raw.githubusercontent.com/grupoxskill-cell/GOULLART-MAQUINAS-E-PECAS-LTDA/radar-artes/RADAR-AAMMDD-NN.png`
 8. Envie para `+5562998531936` com `send_whatsapp_message`, usando `media_url` = o link acima, `client_request_id` = o código, e esta legenda:
