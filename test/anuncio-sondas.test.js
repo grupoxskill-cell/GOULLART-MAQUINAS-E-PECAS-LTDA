@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lerAnuncio } from '../lib/whatsapp.js';
 import { tituloEhLimpo, tituloLimpo, trechoDaMaquina } from '../lib/titulo-publico.js';
+import { receberOferta } from '../lib/radar-entrada.js';
 
 const E = 'Escavadeira Cat 320D';
 const base = (...linhas) => lerAnuncio(linhas.join('\n'));
@@ -216,4 +217,49 @@ test('município que começa com "Cidade" não perde a palavra; "Cidade:" contin
   assert.equal(a.local, 'Cidade Ocidental - GO');
   assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Cidade: Goiânia - GO').cidadePublica, 'Goiânia - GO');
   assert.equal(base(E, 'Ano 2018', 'R$ 250.000', 'Goiânia - GO', 'Cidade: Rio Verde - GO').cidadePublica, 'Rio Verde - GO');
+});
+
+test('formatos comuns que a gramática tem de manter: Massey Ferguson MF, Fiat Allis, Allis Chalmers, A/E separados, D6K2, D61PX, R35Z-9, códigos Iveco', () => {
+  const casos = [
+    'Trator Massey Ferguson MF 275', 'Trator Massey Ferguson MF 4292 4x4', 'Retroescavadeira Massey Ferguson MF 86', 'Trator Massey Fergusson 4275',
+    'Pá carregadeira Fiat Allis FR 15', 'Pá carregadeira Fiat Allis FR12', 'Pá carregadeira Allis Chalmers 985',
+    'Trator Valtra A 750', 'Escavadeira New Holland E 215 B', 'Mini escavadeira Bobcat E 50',
+    'Trator Cat D6K2', 'Trator Komatsu D61PX', 'Escavadeira Hyundai R35Z-9', 'Caminhão Iveco 440S46', 'Caminhão Iveco 55C17',
+    'Trator Case IH MXM 190', 'Retroescavadeira Case 580 SR', 'Caminhão Kenworth T800', 'Trator Landini 7550', 'Caminhão Sinotruk Howo 371',
+  ];
+  for (const l of casos) assert.equal(trechoDaMaquina(l), l, l);
+  // "a"/"e" minúsculos continuam sendo palavras; "E" maiúsculo seguido de ano não é prefixo; "250 neg" continua preço.
+  assert.equal(trechoDaMaquina('Escavadeira Cat a 250'), 'Escavadeira Cat');
+  assert.equal(trechoDaMaquina('Escavadeira Cat E 2012'), 'Escavadeira Cat');
+  assert.equal(trechoDaMaquina('Escavadeira Cat E 250 mil'), 'Escavadeira Cat');
+});
+
+test('caminhão com potência e ano ("Scania 124 360 2005"): o modelo fica só se o anúncio cita um preço que não é a soma dos grupos', () => {
+  const t = (l, preco = 'R$ 187.350') => base(l, 'Ano 2015', preco, 'Goiânia - GO').titulo;
+  assert.equal(t('Caminhão Scania 124 360 2005'), 'Caminhão Scania 124');
+  assert.equal(t('Caminhão Volvo FH 12 380 2008'), 'Caminhão Volvo FH 12');
+  assert.equal(t('Caminhão DAF XF 105 460 2014'), 'Caminhão DAF XF 105');
+  // O par é o próprio preço citado: o modelo sai. Sem preço citado, a dúvida continua contra o modelo.
+  assert.equal(t('Escavadeira Cat 125 250 2018', 'R$ 125.250'), 'Escavadeira Cat');
+  assert.equal(trechoDaMaquina('Caminhão Scania 124 360 2005'), 'Caminhão Scania');
+  assert.equal(trechoDaMaquina('Escavadeira Cat 125 250 neg'), 'Escavadeira Cat');
+});
+
+test('"também tenho", "temos também" e "também temos" cortam a linha da outra máquina', () => {
+  for (const topo of ['Também tenho Cat 320D', 'Temos também Escavadeira Cat 320D', 'Também temos Escavadeira Cat 320D']) {
+    assert.equal(base('Casa do Trator', topo, 'Trator Valtra BM 125', 'Ano 2015', 'R$ 150.000', 'Rio Verde - GO').titulo, 'Trator Valtra BM 125', topo);
+  }
+});
+
+test('tipo da linha de cima só cola na marca seguinte se o título continuar limpo; categoria de caminhão sai da marca', async () => {
+  assert.equal(base('Trator', 'Scania P310', 'R$ 150.000', 'Goiânia - GO').titulo, 'Scania P310');
+  assert.equal(base('Pá carregadeira', 'Cat 950K', 'R$ 150.000', 'Goiânia - GO').titulo, 'Pá carregadeira Cat 950K');
+  const { item } = await receberOferta({ titulo: 'Mercedes-Benz 2726 6x4', precoOrigem: 187350, precoMercado: 230000, cidadePublica: 'Goiânia - GO', fotosProntas: [] }, []);
+  assert.equal(item.categoria, 'Caminhões');
+});
+
+test('muitos emojis de contato seguidos não deixam a leitura lenta', () => {
+  const t0 = performance.now();
+  lerAnuncio('📞'.repeat(2500));
+  assert.ok(performance.now() - t0 < 100);
 });
