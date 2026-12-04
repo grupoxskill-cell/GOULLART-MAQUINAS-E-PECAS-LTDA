@@ -92,5 +92,5 @@
  const visivel=item=>!vendida(item)&&(item.category!=='pecas'||temFoto(item));
  function vitrine(data){const normalized=feed(data);return {...normalized,items:normalized.items.filter(i=>i.category!=='maquinas'||publicavel(i))};}
  function feed(data){return {...data,items:(data.items||[]).map(normalize).filter(visivel),opportunities:(data.opportunities||[]).map(normalize).filter(i=>!vendida(i))};}
- globalThis.GoullartCatalogData={normalize,feed,vitrine,facts,publicavel,mensagem,cidadeUf,locationText,cardDescription,machinePriceIsPerUnit,formatMachinePrice,asset,clean,visivel};
+ globalThis.GoullartCatalogData={normalize,feed,vitrine,facts,publicavel,mensagem,cidadeUf,locationText,cardDescription,machinePriceIsPerUnit,formatMachinePrice,asset,clean,visivel,vendida};
 })();
