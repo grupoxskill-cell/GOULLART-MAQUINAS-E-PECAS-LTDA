@@ -8,9 +8,6 @@ import { formatarReais } from "../../lib/radar.js";
 import { cidadeConhecida } from "../../lib/municipios.js";
 import { anoPublico, horasPublicas, tituloEhLimpo, tituloLimpo } from "../../lib/titulo-publico.js";
 
-// Playwright vem instalado no ambiente (fora do projeto); require resolve pelo NODE_PATH global.
-const { chromium } = createRequire(import.meta.url)("playwright");
-
 const [entrada, saida] = process.argv.slice(2);
 if (!entrada || !saida) {
   console.error("Uso: node scripts/radar/arte.mjs dados.json saida.png");
@@ -59,6 +56,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 <div class="rodape">WhatsApp (62) 99942-7276<span>${esc(d.codigo)}<br>Sujeito a confirmação</span></div>
 </body></html>`;
 
+// Playwright vem instalado no ambiente (fora do projeto); require resolve pelo NODE_PATH global. Só é carregado aqui,
+// depois das conferências acima: pedido inválido falha antes e não depende do navegador.
+const { chromium } = createRequire(import.meta.url)("playwright");
 const navegador = await chromium.launch();
 const pagina = await navegador.newPage({ viewport: { width: 1080, height: 1350 } });
 await pagina.setContent(html, { waitUntil: "load" });
