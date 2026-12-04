@@ -44,23 +44,18 @@ async function storefront(href,items=inventory){
  return {context,nodes,assigned,events,windowEvents,url:()=>current};
 }
 
-test('home tem um único formulário acessível de busca separado do painel oculto',()=>{
- const html=source('index.html'),form=html.match(/<form\b[^>]*id="catalog-discovery"[^>]*>[\s\S]*?<\/form>/)?.[0];
- assert.ok(form);assert.equal((html.match(/\bid="search"/g)||[]).length,1);
- assert.equal((html.match(/\bid="catalog-reset"/g)||[]).length,1);
- assert.match(form,/role="search"/);assert.match(form,/<label for="search">/);
- assert.match(form,/name="q" type="search"/);assert.match(form,/action="\/" method="get"/);
- assert.doesNotMatch(form,/\bsearch-area\b|<h1\b/);
- assert.ok(html.indexOf(form)<html.indexOf('id="maquinas"'));
+test('home sem caixa de busca: a vitrine começa direto nos anúncios (decisão de 03/12/2026)',()=>{
+ const html=source('index.html');
+ assert.doesNotMatch(html,/id="catalog-discovery"/);
+ assert.ok(html.indexOf('<section class="catalog" id="catalog-results"')<html.indexOf('id="maquinas"'));
 });
 
 test('a home destaca o laudo antes do carrossel e mantém os anúncios antes das categorias, curso e depoimentos',()=>{
  const html=source('index.html');
  const banner=html.indexOf('<section class="approved-banner"');
- const search=html.indexOf('<form class="catalog-discovery"');
  const catalog=html.indexOf('<section class="catalog" id="catalog-results"');
  const products=html.indexOf('<div id="products"');
- assert.ok(banner>=0&&banner<search&&search<catalog&&catalog<products);
+ assert.ok(banner>=0&&banner<catalog&&catalog<products);
  const report=html.indexOf('<aside class="technical-report-banner"');
  assert.ok(html.indexOf('<main id="inicio">')<report&&report<banner,'O laudo fica no topo do conteúdo, acima do banner.');
  for(const marker of ['data-testimonials="catalogo"',
@@ -68,7 +63,7 @@ test('a home destaca o laudo antes do carrossel e mantém os anúncios antes das
   assert.ok(html.indexOf(marker)>products,marker+' deve vir depois dos anúncios reais.');
  }
  assert.ok(html.indexOf('<header>')<banner,'O cabeçalho continua antes do carrossel.');
- for(const id of ['approved-banner','catalog-discovery','catalog-results','products','sort','more','empty']){
+ for(const id of ['approved-banner','catalog-results','products','sort','more','empty']){
   assert.equal((html.match(new RegExp('\\bid="'+id+'"','g'))||[]).length,1,id);
  }
  const catalogMarkup=html.match(/<section class="catalog" id="catalog-results">([\s\S]*?)<\/section>/)[1];
