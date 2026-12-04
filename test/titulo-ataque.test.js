@@ -5,7 +5,7 @@
 // Todos os telefones, perfis e nomes dos exemplos são inventados.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trechoDaMaquina, soTipo, temTipo } from '../lib/titulo-publico.js';
+import { trechoDaMaquina, soTipo, temTipo, tituloLimpo } from '../lib/titulo-publico.js';
 import { lerAnuncio } from '../lib/whatsapp.js';
 import { cidadeConhecida } from '../lib/municipios.js';
 
@@ -143,7 +143,10 @@ test('máquina + qualquer sobra de revenda, vendedor, contato ou preço = só a 
   for (const maquina of MAQUINAS) for (const sobra of SOBRAS) {
     const linha = `${maquina} ${sobra}`;
     const obtido = trechoDaMaquina(linha);
-    assert.equal(obtido, maquina, linha);
+    // Modelo de até 3 algarismos + grupo de 3 algarismos sem "mil"/"000" ("BM 125 250 neg") pode ser o mesmo valor (R$ 125.250):
+    // a dúvida se resolve contra o modelo, nunca com parte de um preço no título (achado do Codex, P1).
+    const ambiguo = maquina === 'Trator Valtra BM 125' && ['250 neg', '185 à vista'].includes(sobra);
+    assert.equal(obtido, ambiguo ? 'Trator Valtra' : maquina, linha);
     // Antes da máquina também.
     assert.equal(trechoDaMaquina(`${sobra} ${maquina}`).endsWith(maquina), true, `${sobra} ${maquina}`);
     assert.doesNotMatch(trechoDaMaquina(`${sobra} ${maquina}`), /Kato|Takeuchi|Furukawa|Hino|Casé|Randon|Titan|Silva|pedro|edu|Edu|Carlos|tratorbras|zemaq|joao|\d{5}|@|\/|\.com/i, `${sobra} ${maquina}`.slice(0, 80));
@@ -200,4 +203,15 @@ test('NNNk depois de uma linha de modelo é preço, não modelo (só as séries 
       assert.equal(trechoDaMaquina(`${base} ${preco}`), base, `${base} ${preco}`);
   assert.equal(trechoDaMaquina('Pá carregadeira Forza FZBR 928K'), 'Pá carregadeira Forza FZBR 928K');
   assert.equal(lerAnuncio('Caminhão Ford Cargo 250k\nAno 2018\nR$ 250.000\nGoiânia - GO').titulo, 'Caminhão Ford Cargo');
+});
+
+test('valor escrito com espaço ("250 000", "250 500 reais") nunca deixa o começo do valor como modelo (achado do Codex, P1)', () => {
+  for (const linha of ['Caminhão Ford Cargo 250 000 reais', 'Caminhão Ford Cargo 250 500 reais', 'Caminhão Ford Cargo 250 500', 'Caminhão Ford Cargo 250 000', 'Trator Valtra BM 125 250 neg']) {
+    assert.doesNotMatch(trechoDaMaquina(linha), /250|\b125\b/, linha);
+    assert.doesNotMatch(tituloLimpo(linha), /250/, linha);
+  }
+  // Com "mil" ou "000" depois do grupo, o número da frente continua sendo o modelo; com 4 algarismos o grupo é o preço em milhares.
+  assert.equal(trechoDaMaquina('Trator Valtra BM 125 185 mil'), 'Trator Valtra BM 125');
+  assert.equal(trechoDaMaquina('Trator Valtra BM 125 250 000'), 'Trator Valtra BM 125');
+  assert.equal(trechoDaMaquina('Caminhão Mercedes-Benz 1620 250 neg'), 'Caminhão Mercedes-Benz 1620');
 });
