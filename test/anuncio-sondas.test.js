@@ -1270,3 +1270,66 @@ test('rodada 16: invisível no lugar do espaço ("ou\\u200Btroco", "Veja\\u200Bm
   // sem leitura divergente, o anúncio com invisível inofensivo continua lendo tudo
   assert.deepEqual(resumo8(lerAnuncio(`ESCAVADEIRA CAT 320D 2018${Z}\nHorímetro 4.500 h\nR$ 350.000\n${R}`)), ["ESCAVADEIRA CAT 320D 2018", "2018", "4.500 h", R]);
 });
+
+test('rodada 17: nova frase com outro marcador, slogan com preposição, "Dou X de entrada", "Aceito X na troca", "Pego trator" e "Condição:" com carro antes do pagamento não vazam', () => {
+  const R = "Rio Verde - GO", H = "ESCAVADEIRA CAT 320D";
+  const m = (meio) => `${H}\n${meio}\n${R}`;
+  // horas, ano e km do que o cliente entrega ficam de fora
+  for (const meio of [
+    "Financio! Aceito troca em trator | 7.777 h", "Aceito troca! Troco por trator | 7.777 h", "Troco ou vendo por trator | 7.777 h", "Vendo ou troco p/ trator | 7.777 h", "Vendo ou troco, por trator | 7.777 h",
+    "Vendo ou troco por trator | 7.777 h", "Troco/vendo por Valtra BM 100 | 9.300 h", "Vendo - troco pela Case 580 | 8.100 h",
+    "Dou Hilux de entrada | 80.000 km", "Dou carro de entrada | 80.000 km", "Dou trator Valtra de entrada | 7.777 h", "Dou Volvo L60 de entrada | 7.777 h", "Dou Kobelco de entrada | Horímetro 7.777",
+    "Cat 320D 2018, aceito como entrada Hilux 2015 | 80.000 km", "Cat 320D 2018, aceito como entrada Hilux | 80.000 km",
+    "Aceito Corolla na troca | 80.000 km", "Aceito Volvo na troca | 7.777 h", "Aceito troca Volvo | 7.777 h", "Aceito Kobelco na troca | Horímetro 7.777",
+    "Pego trator Valtra | 7.777 h", "Aceito troca, pago diferença Kobelco | 4.500 h", "Aceito troca, pago diferença Kobelco | Horímetro 4.500", "Pego trator | 7.777 h", "Pego escavadeira na troca | 7.777 h",
+    "Condição: seminova, parte do pagamento: carro 2014 120.000 km", "Condição: seminova, parte do pagamento: Toro 60.000 km", "Condição: seminova, dou carro 2014 120.000 km", "Condição: seminova, Strada 60.000 km, aceito pix", "Condição: seminova, carro 2014 120.000 km, aceito pix",
+  ]) assert.deepEqual(resumo8(lerAnuncio(m(meio))), [H, "", "", R], meio);
+  assert.deepEqual(resumo8(lerAnuncio(m("Condição: único dono, Ano 2018, interesse em carro 2014 120.000 km"))), [H, "2018", "", R]);
+  assert.deepEqual(resumo8(lerAnuncio(m("Condição: seminova, 4.500 h, parte do pagamento: Hilux, Ano 2015, 60.000 km"))), [H, "", "4.500 h", R]);
+  // lista numerada do cliente com emoji, #1, [1], 1/
+  for (const lista of ["1\u{FE0F}\u{20E3} Hilux 2015 80.000 km\n2\u{FE0F}\u{20E3} Gol 2012 90.000 km", "1\u{FE0F}\u{20E3} Hilux 2015 80.000 km", "#1 Hilux 2015 80.000 km", "[1] Hilux 2015 80.000 km", "1/ Hilux 2015 80.000 km"]) assert.deepEqual(resumo8(lerAnuncio(`${H}\nEntrada facilitada com seu carro 👇\n${lista}\n${R}`)), [H, "", "", R], lista);
+  // descrição numerada da máquina não é veículo
+  assert.deepEqual(resumo8(lerAnuncio(`${H} 2018 - em estoque 👇\n1) Esteira nova\n2) Horímetro 4.500\nR$ 350.000\n${R}`)), [H + " 2018", "2018", "4.500 h", R]);
+  assert.deepEqual(resumo8(lerAnuncio(`Escavadeira Cat 320D | Entrada facilitada | 6 - Garantia de 12 meses | 4.500 h\n${R}`)), ["Escavadeira Cat 320D", "", "4.500 h", R]);
+});
+
+test('rodada 17: objeto de troca genérico (carro, moto, valor, "carro 4 portas", "Honda CG 160", imóvel…) não apaga as horas; máquina e nome desconhecido ainda apagam', () => {
+  const OBJETOS = ["carro", "moto", "carro ou moto", "carro até 100 mil", "carro até R$ 100.000", "carro de até 50 mil", "carro de até 50k", "veículo de menor valor", "veículo até 80 mil", "caminhonete", "caminhonete diesel", "caminhonete S10", "caminhonete 4x4", "carro 4 portas", "carro 2 portas", "carro popular", "carro de passeio", "carro zero km", "carro 0km", "carro quitado", "carro financiado", "carro Gol", "Corolla", "Gol ou Palio", "Fiat Uno", "Honda CG 160", "moto Honda CG 160", "moto 300cc", "moto 150", "Hilux", "S10", "Strada", "caminhão toco", "caminhão baú", "caminhão truck", "caminhão 3/4", "carreta", "carreta 3 eixos", "reboque", "imóvel", "imóvel urbano", "imóvel rural", "terreno", "apartamento", "casa", "gado", "bois", "carro ou caminhonete", "carro, moto ou caminhão", "carro ou moto até 30 mil", "outra máquina de maior valor", "máquina menor", "máquinas agrícolas", "equipamentos", "veículos", "pick-up", "caminhão ou carreta", "caminhonete até 150 mil", "carro de maior valor", "carro de menor valor", "carro ou imóvel", "carro mais novo", "veículo seminovo", "moto de 150 cilindradas", "carro automático", "carro flex", "carro com até 5 anos", "carro até 10 anos de uso", "carro e moto", "lote", "terreno urbano", "fazenda", "chácara", "sítio", "moto Yamaha", "carro Toyota", "Honda Civic", "VW Gol", "Chevrolet Onix", "carro Chevrolet", "caminhonete Ford Ranger", "imóvel no valor de 200 mil", "carro no valor de 100 mil"];
+  const VALORES = ["100 mil", "R$ 200.000", "150 mil", "30%", "50 mil", "R$ 50.000", "dinheiro", "pix", "cartão", "se precisar", "o restante no pix", "a combinar", "conforme avaliação", "a diferença no pix"];
+  const MAQUINAS = ["trator", "trator Valtra", "Valtra BM 100", "Volvo L60", "Bell 20D", "Liugong 835", "Kobelco", "Case 580", "Massey 275", "escavadeira", "retro", "pá carregadeira", "Cat 416", "Ford 6600", "Fiatallis FR10", "John Deere 5078", "New Holland TL75", "empilhadeira", "colheitadeira", "gerador", "rolo compactador", "Komatsu D65", "Hyundai R220", "Terex TR60", "Dynapac CA25", "Mahindra 6000", "Yanmar", "SDLG L956", "Sany SY215", "Doosan DX225", "Randon RK406", "Agrale 5075", "Stara Imperador", "Jacto Uniport", "JCB 3C", "motoniveladora", "Volvo", "Liugong", "Kobelco SK200", "Mercedes 1620", "Scania R440", "Terex", "Bell", "trator 4x4"];
+  const MARCADORES = ["Aceito troca em {o}", "Aceito troca por {o}", "Troco por {o}", "Aceito como entrada {o}", "Pago diferença em {o}"];
+  const horas = (linha, dado) => lerAnuncio(`ESCAVADEIRA CAT 320D\n${linha} | ${dado}\nRio Verde - GO`).horas;
+  const perdas = [], vazamentos = [];
+  for (const mk of MARCADORES) for (const dado of ["Horímetro 4.500", "4.500 h"]) {
+    for (const o of OBJETOS) if (horas(mk.replace("{o}", o), dado) !== "4.500 h") perdas.push(mk.replace("{o}", o) + " | " + dado);
+    if (!mk.startsWith("Aceito como") && !mk.startsWith("Pago")) for (const o of VALORES) if (horas(mk.replace("{o}", o), dado) !== "4.500 h") perdas.push(mk.replace("{o}", o) + " | " + dado);
+    for (const o of MAQUINAS) if (horas(mk.replace("{o}", o), dado) !== "") vazamentos.push(mk.replace("{o}", o) + " | " + dado);
+  }
+  assert.deepEqual(perdas, []);
+  assert.deepEqual(vazamentos, []);
+  // etiqueta completa com texto livre ("sob avaliação", "(consulte)", "pagando a diferença") também não apaga
+  for (const f of ["Aceito troca sob avaliação", "Aceito troca (consulte)", "Aceito troca - veja detalhes", "Aceito troca de acordo com a avaliação", "Aceito troca interessados chamar", "Aceito troca pagando a diferença", "Aceito troca facilitada", "Aceito troca e financio", "Pago diferença se precisar", "Aceito troca em carro, financio"]) assert.equal(horas(f, "4.500 h"), "4.500 h", f);
+});
+
+test('rodada 17: "Condição:" com forma de pagamento encadeada, mês e ano, "aceito carro • Ano", Atendimento no mesmo trecho e "pega serviço" seguem lendo', () => {
+  const R = "Rio Verde - GO", E = "ESCAVADEIRA CAT 320D";
+  for (const [texto, esperado] of [
+    [`${E}\nCondição: seminova, aceito pix ou financiamento, 4.500 h\n${R}`, [E, "", "4.500 h", R]],
+    [`${E}\nCondição: seminova, aceito pix ou cartão, Ano 2018, 4.500 h\n${R}`, [E, "2018", "4.500 h", R]],
+    [`${E}\nCondição: seminova, aceito pix, revisada em Janeiro 2024, 4.500 h\n${R}`, [E, "", "4.500 h", R]],
+    [`${E}\nCondição: seminova, aceito pix, Pneus Michelin 2024, 4.500 h\n${R}`, [E, "", "4.500 h", R]],
+    [`ESCAVADEIRA HYUNDAI R220LC-9S\nCondição: nova • com 2.300 horas • aceito carro • Ano 2005\nR$ 380.000\n${R}`, ["ESCAVADEIRA HYUNDAI R220LC-9S", "2005", "2.300 h", R]],
+    [`${E}\nAno 2015\nHorímetro 4.500 h. Atendimento: 8h às 18h\nR$ 350.000\n${R}`, [E, "2015", "4.500 h", R]],
+    [`${E}\nAno 2015\nHorímetro 4.500 h Atendimento: 8h às 18h\nR$ 350.000\n${R}`, [E, "2015", "4.500 h", R]],
+    [`${E}\nAno 2015\nHorímetro 4.500 h. Agende sua visita\nR$ 350.000\n${R}`, [E, "2015", "4.500 h", R]],
+    [`Trator de esteira Cat D6T 2012 - Aceito pix, cartão - Pega em qualquer terreno - 3.800 horas\nR$ 350.000\n${R}`, ["Trator de esteira Cat D6T 2012", "2012", "3.800 h", R]],
+    [`Escavadeira Hyundai R220LC-9, Aceito pix, cartão, Pega em qualquer terreno, Ano: 2019, 9.100 h\n${R}`, ["Escavadeira Hyundai R220LC-9", "2019", "9.100 h", R]],
+    [`${E}\nPega serviço | 4.500 h\n${R}`, [E, "", "4.500 h", R]],
+  ]) assert.deepEqual(resumo8(lerAnuncio(texto)), esperado, texto);
+});
+
+test('rodada 17: hífen suave dentro da palavra com outro invisível no texto não apaga o título; U+1160 no lugar do espaço deixa o título em branco', () => {
+  const SH = String.fromCharCode(0xAD), LRM = String.fromCharCode(0x200E), FILL = String.fromCharCode(0x1160), R = "Rio Verde - GO";
+  assert.deepEqual(resumo8(lerAnuncio(`Pá Ca${SH}rregadeira Michigan 75\nAno: 2015\n6.200 horas de uso\nR$ 350.000\n${R}\nTel: ${LRM}(64) 3622-1234`)), ["Pá Carregadeira Michigan", "2015", "6.200 h", R]);
+  assert.equal(lerAnuncio(`Vendo Escavadeira Cat\nAno 2018\nHorímetro 4.500 h\nVendo ou${FILL}troco por Valtra BM 100 2007 | 9.300 h\nR$ 350.000\n${R}`).titulo, "");
+});
