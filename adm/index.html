@@ -12,6 +12,8 @@
     <form id="form-login" class="cartao">
       <h1>ADM GOULLART</h1>
       <label>Senha <input id="senha" type="password" autocomplete="current-password" required></label>
+      <label id="campo-codigo" hidden>Código do aplicativo (6 dígitos) ou código reserva
+        <input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters" maxlength="12"></label>
       <button class="btn">Entrar</button>
       <p id="login-erro" class="erro" role="alert"></p>
     </form>
