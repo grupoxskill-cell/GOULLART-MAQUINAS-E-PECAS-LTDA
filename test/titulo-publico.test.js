@@ -43,10 +43,10 @@ test('nome de gente não fica no título, nem no meio, nem depois do ano', () =>
     ['Escavadeira Cat 320 2018 do Carlos', 'Escavadeira Cat 320 2018'],
     ['Escavadeira do Carlos Cat 320', 'Escavadeira Cat 320'],
     ['Escavadeira Cat 320 John', 'Escavadeira Cat 320'],
-    ['Escavadeira Cat 320 Ana 2018', 'Escavadeira Cat 320 2018'],
+    ['Escavadeira Cat 320 Ana 2018', 'Escavadeira Cat 320'], // o ano depois de um nome desconhecido fica de fora: pode ser pedaço de telefone
     ['Escavadeira Cat Carlos', 'Escavadeira Cat'],
-    ['Escavadeira CAT Carlos 320', 'Escavadeira CAT 320'],
-    ['Escavadeira Hidromek Carlos 320', 'Escavadeira Hidromek 320'],
+    ['Escavadeira CAT Carlos 320', 'Escavadeira CAT'], // o modelo tem que vir colado na marca; palavra no meio interrompe
+    ['Escavadeira Hidromek Carlos 320', 'Escavadeira Hidromek'],
     ['Escavadeira Cat 320 - Carlos Estrada', 'Escavadeira Cat 320'],
   ]) {
     assert.equal(trechoDaMaquina(linha), esperado, linha);

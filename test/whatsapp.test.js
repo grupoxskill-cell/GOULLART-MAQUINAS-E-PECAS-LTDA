@@ -17,8 +17,9 @@ const PHONE_ID = '123456789012';
 const APP_SECRET = 'ab'.repeat(16);
 const JPEG = await readFile(new URL('./radar-whatsapp.jpg', import.meta.url));
 
-// Graph API falsa: registra o que o servidor manda.
+// Graph API falsa: registra o que o servidor manda. `falhar.imagem = n` faz o n-ésimo envio de imagem (a partir de `vistas`) dar erro 500.
 const enviados = [];
+const falhar = { imagem: 0, vistas: 0 };
 const graph = createServer(async (req, res) => {
   const partes = []; for await (const p of req) partes.push(p);
   const corpo = Buffer.concat(partes);
@@ -28,7 +29,11 @@ const graph = createServer(async (req, res) => {
   if (req.method === 'GET' && u.pathname === '/midia/99999') { res.writeHead(200, { 'Content-Type': 'image/png' }).end(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(300, 1)])); return; }
   if (req.method === 'GET' && u.pathname.startsWith('/midia/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(JPEG); return; }
   if (req.method === 'POST' && u.pathname === `/v23.0/${PHONE_ID}/media`) { enviados.push({ tipo: 'media', tamanho: corpo.length }); res.end(JSON.stringify({ id: '777' })); return; }
-  if (req.method === 'POST' && u.pathname === `/v23.0/${PHONE_ID}/messages`) { enviados.push({ tipo: 'msg', ...JSON.parse(corpo) }); res.end(JSON.stringify({ messages: [{ id: 'wamid.x' }] })); return; }
+  if (req.method === 'POST' && u.pathname === `/v23.0/${PHONE_ID}/messages`) {
+    const msg = JSON.parse(corpo);
+    if (msg.type === 'image' && falhar.imagem > 0 && ++falhar.vistas === falhar.imagem) { res.writeHead(500).end(JSON.stringify({ error: { message: 'falha simulada' } })); return; }
+    enviados.push({ tipo: 'msg', ...msg }); res.end(JSON.stringify({ messages: [{ id: 'wamid.x' }] })); return;
+  }
   res.writeHead(404).end('{}');
 });
 graph.listen(4329);
@@ -178,6 +183,7 @@ test('anúncio encaminhado pelo aprovador vira oferta e a foto vai com o código
   assert.equal(msg.to, APROVADOR);
   codigo = /SIM (RADAR-\d{6}-\d{2})/.exec(msg.image.caption)[1];
   assert.match(msg.image.caption, /Origem R\$ 250\.000 · Site R\$ 270\.000/);
+  assert.match(msg.image.caption.split('\n')[0], /· Goiânia - GO$/, 'a legenda mostra a cidade que o site vai mostrar');
   const [item] = await deere2018();
   assert.equal(item.codigo, codigo);
   assert.ok(item.precoMercado > 300000, 'referência de mercado não foi guardada');
@@ -301,11 +307,11 @@ test('foto: GPS escondido em APP3, MPF e numa 2ª imagem depois do fim é removi
   const { semMetadados } = await import('../lib/radar-entrada.js');
   const seg = (m, txt) => { const p = Buffer.from(txt, 'latin1'); const h = Buffer.alloc(4); h[0] = 0xff; h[1] = m; h.writeUInt16BE(p.length + 2, 2); return Buffer.concat([h, p]); };
   const base = await readFile(new URL('./radar-whatsapp.jpg', import.meta.url));
-  const comLixo = Buffer.concat([base.subarray(0, 2), seg(0xe3, 'GPS-ESCONDIDO-APP3'), seg(0xe2, 'MPF\0GPS-MPF'), seg(0xe2, 'ICC_PROFILE\0cor'), base.subarray(2),
+  const comLixo = Buffer.concat([base.subarray(0, 2), seg(0xe3, 'GPS-ESCONDIDO-APP3'), seg(0xe2, 'MPF\0GPS-MPF'), seg(0xe2, 'ICC_PROFILE\0cor-SEGREDO-ICC'), base.subarray(2),
     Buffer.from([0xff, 0xd8]), seg(0xe1, 'Exif\0\0GPS-2a-FOTO'), Buffer.from([0xff, 0xd9])]);
   const limpa = semMetadados(comLixo).toString('latin1');
   assert.ok(!limpa.includes('GPS'), 'nenhum GPS pode sobrar');
-  assert.ok(limpa.includes('ICC_PROFILE'), 'perfil de cor fica');
+  assert.ok(!limpa.includes('ICC_PROFILE') && !limpa.includes('SEGREDO'), 'o perfil ICC também sai: o conteúdo dele é texto livre (achado do Codex, P2)');
   assert.ok(limpa.endsWith('\xff\xd9'), 'termina no fim da imagem');
 });
 
@@ -330,4 +336,57 @@ test('revenda na linha da cidade e contato na linha da máquina: nada disso vira
   assert.ok(await ate(async () => (await radar()).some((r) => /EC140B/.test(r.titulo))), 'oferta não foi guardada');
   const semCidade = (await radar()).find((r) => /EC140B/.test(r.titulo));
   assert.ok(!semCidade.cidadePublica, 'nome do vendedor virou cidade pública');
+});
+
+test('o aprovador recebe TODAS as fotos que irão ao site (até 3) antes do código e da instrução de SIM', async () => {
+  const imagens = () => enviados.filter((e) => e.type === 'image');
+  const antes = imagens().length;
+  await postar(payload([foto(APROVADOR, '15151', 'ESCAVADEIRA JOHN DEERE 210G\nAno 2018\nHorímetro 7.100 horas\nR$ 251.000\nJataí - GO')]));
+  await postar(payload([foto(APROVADOR, '15152')]));
+  await postar(payload([foto(APROVADOR, '15153')]));
+  assert.ok(await ate(async () => imagens().length >= antes + 3, 8000), 'três imagens ao aprovador: ' + JSON.stringify(enviados.slice(-4).map((e) => e.text?.body || e.image?.caption || e.tipo)));
+  const novas = imagens().slice(antes);
+  assert.equal(novas.length, 3);
+  // As extras vão primeiro e sem o código: só a última mensagem traz a legenda com o SIM.
+  assert.match(novas[0].image.caption, /foto 2 de 3/);
+  assert.match(novas[1].image.caption, /foto 3 de 3/);
+  assert.doesNotMatch(`${novas[0].image.caption}\n${novas[1].image.caption}`, /RADAR-|Responda SIM/);
+  const codigo = /RADAR-\d{6}-\d{2}/.exec(novas[2].image.caption)?.[0];
+  assert.ok(codigo, 'a última leva a legenda de aprovação com o código');
+  assert.match(novas[2].image.caption, new RegExp(`Responda SIM ${codigo}`));
+  // Entregues todas, a oferta fica liberada para o SIM por WhatsApp.
+  assert.ok(await ate(async () => (await radar()).find((r) => r.codigo === codigo && !r.aguardandoFotos), 5000), 'bloqueio de entrega retirado');
+});
+
+test('foto que falha no envio ao aprovador: nenhum código sai e o SIM por WhatsApp fica bloqueado (achado do Codex, P2)', async () => {
+  const mensagens = () => enviados.filter((e) => e.type === 'text').map((e) => e.text?.body || '');
+  const antes = enviados.length;
+  falhar.imagem = 2; falhar.vistas = 0; // a 2ª imagem enviada ao aprovador dá erro
+  try {
+    await postar(payload([foto(APROVADOR, '18181', 'ESCAVADEIRA JOHN DEERE 210G\nAno 2018\nHorímetro 7.250 horas\nR$ 252.000\nRio Verde - GO')]));
+    await postar(payload([foto(APROVADOR, '18182')]));
+    await postar(payload([foto(APROVADOR, '18183')]));
+    assert.ok(await ate(async () => mensagens().some((m) => /não consegui enviar todas as fotos/.test(m)), 8000), 'o aprovador é avisado da falha');
+  } finally { falhar.imagem = 0; }
+  const novas = enviados.slice(antes);
+  assert.doesNotMatch(JSON.stringify(novas), /RADAR-\d{6}/, 'nenhuma mensagem com código saiu');
+  assert.doesNotMatch(JSON.stringify(novas), /Responda SIM/);
+  const item = (await radar()).find((r) => r.precoOrigem === 252000);
+  assert.ok(item?.codigo && item.aguardandoFotos === true, 'a oferta fica bloqueada para o SIM por WhatsApp');
+  assert.ok(item.avisos.some((a) => /não entregues ao aprovador/.test(a)));
+  // Mesmo que o aprovador saiba o código (viu no ADM), o SIM por WhatsApp não publica.
+  await postar(payload([texto(APROVADOR, `SIM ${item.codigo}`)]));
+  assert.ok(await ate(async () => mensagens().some((m) => /bloqueado/.test(m) && m.includes(item.codigo)), 8000), 'o SIM é recusado com o motivo');
+  assert.notEqual((await radar()).find((r) => r.id === item.id).status, 'publicado');
+});
+
+test('anúncio sem município identificável ou sem título de máquina: o aprovador é avisado antes de responder SIM', async () => {
+  const mensagens = () => enviados.filter((e) => e.type === 'msg' || e.type === 'text').map((e) => e.text?.body || '').filter(Boolean);
+  await postar(payload([foto(APROVADOR, '16161', 'ESCAVADEIRA CAT 320D\nAno 2018\nR$ 230.000\nFazenda Santa Luzia - MG')]));
+  assert.ok(await ate(async () => mensagens().some((m) => /Santa Luzia|ESCAVADEIRA CAT 320D/i.test(m) && /cidade não identificada como município/.test(m)), 8000), 'avisa que falta o município');
+  const aviso = mensagens().find((m) => /cidade não identificada como município/.test(m));
+  assert.doesNotMatch(aviso, /Responda SIM/);
+  assert.doesNotMatch(aviso, /Santa Luzia/, 'o nome da fazenda não volta nem ao aprovador como cidade');
+  await postar(payload([foto(APROVADOR, '17171', 'Vendo\nOferta imperdível do Carlos\nAno 2018\nR$ 230.000\nGoiânia - GO')]));
+  assert.ok(await ate(async () => mensagens().some((m) => /título da máquina não identificado/.test(m)), 8000), 'avisa que falta o título');
 });

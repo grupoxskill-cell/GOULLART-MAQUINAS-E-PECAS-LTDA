@@ -5,9 +5,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { formatarReais } from "../../lib/radar.js";
-
-// Playwright vem instalado no ambiente (fora do projeto); require resolve pelo NODE_PATH global.
-const { chromium } = createRequire(import.meta.url)("playwright");
+import { cidadeConhecida } from "../../lib/municipios.js";
+import { anoPublico, horasPublicas, tituloEhLimpo, tituloLimpo } from "../../lib/titulo-publico.js";
 
 const [entrada, saida] = process.argv.slice(2);
 if (!entrada || !saida) {
@@ -20,6 +19,17 @@ if (!d.foto) {
   console.error(`${d.codigo ?? entrada}: sem foto original da máquina; arte não gerada.`);
   process.exit(2);
 }
+// A arte é peça pública (regra 3): título só da máquina e cidade só município; nome de revenda ou de fazenda não entra.
+if (!tituloEhLimpo(d.titulo)) {
+  console.error(`${d.codigo ?? entrada}: título precisa ser só a máquina (tipo, marca, modelo, ano)${tituloLimpo(d.titulo) ? `; use: ${tituloLimpo(d.titulo)}` : ""}. Arte não gerada.`);
+  process.exit(3);
+}
+// Ano e horas também são peça pública: só o formato de ano e o de medição.
+if ((String(d.ano ?? "").trim() && !anoPublico(d.ano)) || (String(d.horas ?? "").trim() && !horasPublicas(d.horas))) {
+  console.error(`${d.codigo ?? entrada}: ano deve ser só o ano (ex.: 2018) e horas só a medição (ex.: 3.500 h). Arte não gerada.`);
+  process.exit(3);
+}
+d.local = cidadeConhecida(d.local) || "";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const dataUri = async (p) => `data:image/${extname(p).slice(1).replace("jpg", "jpeg")};base64,${(await readFile(p)).toString("base64")}`;
 
@@ -46,6 +56,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 <div class="rodape">WhatsApp (62) 99942-7276<span>${esc(d.codigo)}<br>Sujeito a confirmação</span></div>
 </body></html>`;
 
+// Playwright vem instalado no ambiente (fora do projeto); require resolve pelo NODE_PATH global. Só é carregado aqui,
+// depois das conferências acima: pedido inválido falha antes e não depende do navegador.
+const { chromium } = createRequire(import.meta.url)("playwright");
 const navegador = await chromium.launch();
 const pagina = await navegador.newPage({ viewport: { width: 1080, height: 1350 } });
 await pagina.setContent(html, { waitUntil: "load" });

@@ -229,12 +229,21 @@ function abrirProposta0006(m, interna, voltar) {
   }
   const emitida = new Intl.DateTimeFormat("pt-BR", {timeZone:"America/Sao_Paulo"}).format(new Date());
   const codigo = m.codigo || "R-" + m.id.slice(0,6).toUpperCase();
-  const cidade = String(m.cidadePublica || (interna ? m.local : "") || "").trim();
+  const cidade = String((interna ? (m.cidadePublica || m.local) : m.cidadeOficial) || "").trim(); // via do cliente: só município confirmado pelo servidor
+  // Via do cliente: só o que o servidor confirmou como público (título da máquina, ano e horas no formato certo). Sem máquina
+  // identificável no título não há via do cliente; a interna mostra o título como está.
+  if (!interna && !m.tituloPublico) {
+    aviso("O título precisa ser só a máquina (tipo, marca, modelo). Ajuste o título na ficha antes de gerar a via do cliente.");
+    return;
+  }
+  const tituloVia = interna ? m.titulo : m.tituloPublico;
+  const anoVia = interna ? m.ano : m.anoOficial;
+  const horasVia = interna ? m.horas : m.horasOficiais;
   const local = /^[\p{L}][\p{L} .'-]{1,64} *[\/,-] *(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/iu.test(cidade) ? cidade : "";
   const imprimir = h("button", {class:"btn", type:"button", disabled:!interna, onclick:()=>window.print()}, "Imprimir ou salvar PDF");
   const estadoFoto = h("span", {role:"status", class:"muted"}, foto ? "Carregando foto…" : "");
   const imagem = foto ? h("img", {
-    src:"/adm/"+foto, alt:"Foto da unidade "+m.titulo,
+    src:"/adm/"+foto, alt:"Foto da unidade "+tituloVia,
     onload:()=>{imprimir.disabled=false; estadoFoto.textContent="";},
     onerror:()=>{imprimir.disabled=!interna; estadoFoto.textContent="Foto indisponível. Reabra a ficha e confira o arquivo.";}
   }) : null;
@@ -244,11 +253,11 @@ function abrirProposta0006(m, interna, voltar) {
   const faixaInterna = () => h("p",{class:"prop-interno"},"Uso interno · não enviar ao cliente");
   const emissao = h("div",{class:"prop-emissao"},h("strong",{},"Modelo 0006"),h("span",{},"Emissão em "+emitida));
   const cabecalho = h("header",{class:"prop-topo"},h("img",{src:"/assets/brands/goullart-pesados-original.svg",alt:"GOULLART Pesados"}),emissao);
-  const fatos = [["Referência",codigo],["Ano",m.ano],["Horas / km",m.horas],["Localização",local]].filter(([,v])=>v);
+  const fatos = [["Referência",codigo],["Ano",anoVia],["Horas / km",horasVia],["Localização",local]].filter(([,v])=>v);
   const ficha = h("dl",{class:"prop-fatos"},fatos.map(([rotulo,valor])=>h("div",{},h("dt",{},rotulo),h("dd",{},valor))));
   const documento = h("article",{class:"proposta-impressa"},interna ? faixaInterna() : "",cabecalho,
     h("div",{class:"prop-corpo"},h("p",{class:"prop-tipo"},interna ? "Uso interno · análise de negociação" : "Proposta comercial"),
-      h("h1",{},m.titulo),ficha,imagem ? h("figure",{},imagem) : h("p",{},"Foto pendente"),
+      h("h1",{},tituloVia),ficha,imagem ? h("figure",{},imagem) : h("p",{},"Foto pendente"),
       h("div",{class:"prop-preco"},h("span",{},"Valor da máquina"),h("strong",{},reais(preco)))));
   const corpo = documento.querySelector(".prop-corpo");
   if (interna) {
@@ -360,8 +369,11 @@ function quebrarTexto(ctx, texto, largura, maxLinhas) {
 // MARCA em azul, MODELO em amarelo, foto, dados, caixa "PREÇO GOULLART" e faixa do WhatsApp.
 const MARCAS_ARTE = ["Caterpillar", "CAT", "Komatsu", "Volvo", "Hyundai", "John Deere", "Case", "JCB", "Doosan", "Develon", "LiuGong",
   "XCMG", "Sany", "New Holland", "Scania", "Mercedes-Benz", "Volkswagen", "VW", "Ford", "Valtra", "Randon", "Bobcat", "Link-Belt", "Fiat"];
+// O que a arte mostra é peça pública (regra 3): da ficha do Radar vai só o que o servidor confirmou (título da máquina, ano e
+// horas no formato certo); o Pátio é digitado por Júnior e vai como está.
+const dadosDaArte = (m) => ("tituloPublico" in m ? { titulo: m.tituloPublico, ano: m.anoOficial, horas: m.horasOficiais } : { titulo: m.titulo, ano: m.ano, horas: m.horas });
 function separarTitulo(m) {
-  const t = String(m.titulo || "").replace(/\s+/g, " ").trim();
+  const t = String(dadosDaArte(m).titulo || "").replace(/\s+/g, " ").trim();
   let achado = null;
   for (const marca of MARCAS_ARTE) {
     const r = new RegExp(`(^|\\s)(${marca.replace(/[-]/g, "\\-")})(?=\\s|$)`, "i").exec(t);
@@ -434,7 +446,7 @@ async function desenharArte(m, preco, fotoIdx, enquadre, formato = "feed") {
   ctx.fillStyle = "#c9d4e3"; ctx.font = `800 ${Math.round(26 * k + 2)}px ArteGoullart, Inter, Arial, sans-serif`; centro("PREÇO GOULLART", b + ph * 0.3);
   ctx.fillStyle = "#f5b301"; caberTexto(ctx, Number.isFinite(preco) ? `R$ ${Math.round(preco).toLocaleString("pt-BR")}` : "SOB CONSULTA", 900, Math.round(110 * k), W - 2 * M - 40);
   centro(Number.isFinite(preco) ? `R$ ${Math.round(preco).toLocaleString("pt-BR")}` : "SOB CONSULTA", b + ph * 0.82);
-  const specs = [["ANO", m.ano], ["HORAS", m.horas]].filter(([, v]) => v);
+  const specs = [["ANO", dadosDaArte(m).ano], ["HORAS", dadosDaArte(m).horas]].filter(([, v]) => v);
   const sh2 = story ? 110 : 80;
   if (specs.length) {
     b -= 40 * k + sh2;
@@ -524,6 +536,12 @@ function fichaInterna(m, recarregar) {
 }
 
 async function telaArte(tipo, m, voltar) {
+  if (!dadosDaArte(m).titulo) {
+    conteudo.replaceChildren(h("div", { class: "painel" }, h("h2", {}, "Arte da máquina"),
+      h("p", { class: "erro" }, "O título precisa ser só a máquina (tipo, marca, modelo). Ajuste o título na ficha antes de fazer a arte."),
+      h("div", { class: "acoes" }, h("button", { class: "btn sec", onclick: voltar }, "Voltar"))));
+    return;
+  }
   const preco = tipo === "radar" ? (m.precoSite ?? m.precoSiteCalculado) : m.preco;
   const marcadas = new Set(m.fotosMarca || []);
   let fotoIdx = m.fotos.findIndex((f) => !marcadas.has(f)), enquadre = 0.5, formato = "feed", canvas;
@@ -549,7 +567,7 @@ async function telaArte(tipo, m, voltar) {
   }, "Arte salva. Ela aparece no site quando a máquina estiver publicada."));
   const baixar = h("button", { class: "btn sec" }, "Baixar para WhatsApp/Instagram");
   baixar.addEventListener("click", () => {
-    const a = h("a", { href: canvas.toDataURL("image/jpeg", 0.92), download: `goullart-${String(m.titulo).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formato}.jpg` });
+    const a = h("a", { href: canvas.toDataURL("image/jpeg", 0.92), download: `goullart-${String(dadosDaArte(m).titulo).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formato}.jpg` });
     document.body.append(a); a.click(); a.remove();
   });
   conteudo.replaceChildren(h("div", { class: "painel" }, h("h2", {}, "Arte da máquina"),

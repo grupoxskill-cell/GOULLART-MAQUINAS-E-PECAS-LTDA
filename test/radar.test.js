@@ -121,5 +121,5 @@ test('oferta pública: selo abaixo do mercado sem revelar o preço de origem', a
   assert.ok(!JSON.stringify(e).includes('319000'), 'preço de origem não entra');
   assert.deepEqual(ofertaPublica('R$ 339.000', 'R$ 490.000', '2026-11-04'), { verified: true, price: 339000, referencePrice: 490000, discountPercent: 31, reviewedAt: '2026-11-04' });
   assert.equal(ofertaPublica(339000, 300000, '2026-11-04'), undefined, 'mercado abaixo do site não é oferta');
-  assert.equal(entradaPublica({ codigo: 'RADAR-261104-09', titulo: 'X', categoria: 'Escavadeiras', local: 'Goiânia/GO', precoSite: 100000 }).mercado, undefined);
+  assert.equal(entradaPublica({ codigo: 'RADAR-261104-09', titulo: 'Escavadeira Cat 320D', categoria: 'Escavadeiras', local: 'Goiânia/GO', precoSite: 100000 }).mercado, undefined);
 });
