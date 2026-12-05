@@ -1755,3 +1755,53 @@ test('rodada 24 (pós-verificação): "Entrada:" com pagamento e objeto, ano da 
   lerAnuncio("Vendo ou troco | p/ trator ".repeat(500) + "| 7.777 h");
   assert.ok(Date.now() - t0 < 2500);
 });
+
+test('rodada 25 (pós-verificação): "Pego"/"Dou" benignos com forma de pagamento e objeto adiante, "Entrada" com vocabulário de pagamento, preposição depois do separador do slogan', () => {
+  const R = "Rio Verde - GO";
+  const M = (l) => ["ESCAVADEIRA CAT 320D", l, "R$ 350.000", R].join("\n"); // máquina sem horas nem ano próprios: nada da linha de troca pode virar dado dela
+  const P = (l) => [l, "ESCAVADEIRA CAT 320D", "R$ 350.000", R].join("\n"); // a linha de troca vem antes: não pode virar título
+  const vaza = [];
+  for (const l of [
+    "Vendo ou troco. Pego pix e Case 580N 2012 | 7.777 h", "Vendo ou troco. Pego dinheiro e trator Valtra BM 125 2012 7.777 h", "Vendo ou troco. Pego até 100 mil em Case 580N 2012 | 7.777 h",
+    "Vendo ou troco. Pego entrada de trator Valtra BM 125 2012 com 7.777 horas", "Vendo ou troco. Pego entrada de Hilux 2016 | 90.000 km", "Vendo ou troco. Pego sinal de 10 mil e Case 580N 2012 | 7.777 h",
+    "Vendo ou troco. Pego uma máquina no local | 7.777 h", "Dou o máximo desconto e meu Gol 2010 80.000 km", "Dou preço e uma Hilux 2016 | 90.000 km",
+  ]) for (const t of [M(l), P(l)]) { const a = lerAnuncio(t); if (a.horas !== "" || a.ano !== "" || a.titulo !== "ESCAVADEIRA CAT 320D") vaza.push(`${l} => ${a.titulo}|${a.ano}|${a.horas}`); }
+  for (const l of [
+    "Vendo ou troco | pra trator | 7.777 h", "Vendo ou troco | para trator | 7.777 h", "Vendo ou troco | p/trator | 7.777 h", "Vende-se ou troca-se | pra trator | 7.777 h", "Vendo ou troco • pra trator • 7.777 h",
+    "Vendo ou troco! | p/ trator | 7.777 h", "Vendo ou troco! pelo trator | 7.777 h", "Vendo ou troco ✅ | pra trator | 7.777 h",
+    "Dou de brinde um martelo hidráulico 2019 com 800 h", "Dou de brinde um Corsa 2008 90.000 km", "Dou um Gol de brinde 2010 80.000 km",
+    "Entrada: pix. Hilux 2016 | 90.000 km", "Entrada: pix ou Hilux 2016 | 90.000 km", "Entrada: 30% + Hilux 2016 | 90.000 km",
+  ]) { const a = lerAnuncio(/^Entrada/.test(l) ? [`ESCAVADEIRA CAT 320D | ${l}`, "R$ 350.000", R].join("\n") : M(l)); if (a.horas !== "" || a.ano !== "" || a.titulo !== "ESCAVADEIRA CAT 320D") vaza.push(`${l} => ${a.titulo}|${a.ano}|${a.horas}`); }
+  assert.deepEqual(vaza, []);
+  // formatos comuns que a rodada 24 passou a bloquear (e não podem voltar a bloquear): ano e horas da máquina continuam
+  const le = [];
+  for (const l of [
+    "Vendo ou troco, pego e entrego | Ano 2016", "Pego e entrego | Ano 2016", "Pego carta de crédito | Ano 2016", "Pego no pix | Ano 2016", "Pego em 12x | Ano 2016", "Pego a máquina onde estiver | Ano 2016",
+    "Pego na obra | Ano 2016", "Pego e envio | Ano 2016", "Pego sem problema | Ano 2016", "Motor pegando forte | Ano 2016", "Máquina pegando pesado | Ano 2016", "Motor pegando de primeira | Ano 2016",
+    "Dou 10 mil de desconto | Ano 2016", "Dou R$ 5.000 de desconto | Ano 2016", "Dou 2 mil de brinde | Ano 2016", "Dou mais 5 mil de desconto | Ano 2016", "Dou 5% de desconto à vista | Ano 2016",
+    "Dou pleno suporte | Ano 2016", "Dou duas chaves | Ano 2016", "Dou os laudos | Ano 2016", "Dou um baita desconto | Ano 2016", "Dou condição especial | Ano 2016", "Dou como brinde um martelo | Ano 2016",
+    "Entrada facilitada, aceito troca | Ano 2016", "Entrada facilitada, pronta entrega | Ano 2016", "Entrada facilitada, garantia de 6 meses | Ano 2016", "Entrada 30% c/ saldo em 36x | Ano 2016",
+    "Entrada: 20% + saldo p/ 36x | Ano 2016", "Entrada 30% s/ juros | Ano 2016", "Entrada 30% (c/ Finame) | Ano 2016", "Entrada: 30% via TED | Ano 2016", "Entrada 30% na entrega | Ano 2016",
+    "Entrada 30% sobre o valor | Ano 2016", "Entrada 30% do valor da máquina | Ano 2016", "Entrada + parcelas mensais | Ano 2016", "Entrada 60.000 + prestações mensais | Ano 2016",
+    "Entrada 30% Plano Safra | Ano 2016", "Entrada 30 por cento | Ano 2016", "Entrada 30% + financiamento Sicredi | Ano 2016", "Entrada de 30% e parcelas mensais | Ano 2016",
+    "Vendo ou troco | p/ levar hoje | Ano 2016", "Vendo ou troco | p/ mais informações | Ano 2016", "Vendo ou troco p/urgência | Ano 2016", "Vendo ou troco em Rio Verde GO à vista por pix | Ano 2016",
+    "Vendo ou troco em Rio Verde GO Valor 150.000 por favor | Ano 2016",
+  ]) { const a = lerAnuncio(/^Entrada/.test(l) ? [`ESCAVADEIRA CAT 320D | ${l} | Horímetro 4.500`, "R$ 350.000", R].join("\n") : ["ESCAVADEIRA CAT 320D", l, "Horímetro 4.500", "R$ 350.000", R].join("\n")); if (a.ano !== "2016" || a.horas !== "4.500 h") le.push(`${l} => ${a.ano}|${a.horas}`); }
+  assert.deepEqual(le, []);
+  // "Dou 10 mil de desconto" no começo ou no meio da linha não apaga título, ano e horas da máquina
+  for (const t of ["Dou 10 mil de desconto. Escavadeira Cat 320D 2018 - 4.500 horas", "Dou R$ 5.000 de desconto | Escavadeira Cat 320D 2018 | 4.500 h", "Escavadeira Cat 320D 2018, dou 5 mil de desconto, 4.500 horas"]) {
+    const a = lerAnuncio([t, "R$ 250.000", R].join("\n"));
+    assert.deepEqual([a.titulo, a.ano, a.horas], ["Escavadeira Cat 320D 2018", "2018", "4.500 h"], t);
+  }
+  // o presente que o vendedor dá junto não é a máquina: as horas do anúncio continuam sendo as da linha própria
+  assert.equal(lerAnuncio(["ESCAVADEIRA CAT 320D 2018 - Dou de presente um trator Valtra BH180 2014 com 5.800 h", "4.500 h", "R$ 300.000", R].join("\n")).horas, "4.500 h");
+  // cidade pública depois do slogan "-se" com separador que não é pipe
+  for (const l of ["Vende-se ou troca-se / Rio Verde - GO", "Vende-se ou troca-se ⭐ Rio Verde - GO", "Vende-se ou troca-se! Rio Verde - GO"]) assert.equal(lerAnuncio(["ESCAVADEIRA CAT 320D", l, "Ano 2018"].join("\n")).cidadePublica, "Rio Verde - GO", l);
+  // custo: "Pego pix e", "Dou garantia e", "Entrada: 30%. Saldo…" e "p/ levar hoje" encadeados
+  const t0 = Date.now();
+  lerAnuncio("Vendo ou troco. " + "Pego pix e ".repeat(1500) + "trator | 7.777 h");
+  lerAnuncio("ESCAVADEIRA CAT 320D\n" + "Dou garantia e ".repeat(1500) + "| 7.777 h");
+  lerAnuncio("ESCAVADEIRA CAT 320D | Entrada: 30%. " + "Saldo em 36x. ".repeat(900) + "| Horímetro 4.500");
+  lerAnuncio("Vendo ou troco ! p/ levar hoje ".repeat(400) + "| 4.500 h");
+  assert.ok(Date.now() - t0 < 2500);
+});
