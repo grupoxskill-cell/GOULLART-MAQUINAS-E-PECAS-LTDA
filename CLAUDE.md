@@ -54,6 +54,10 @@ Cards do Radar levam código, máquina, ano, horas, preço anunciado → preço 
 - `DATA_DIR` (0700) com arquivos 0600; fotos de ofertas não publicadas só abrem com sessão do ADM; backup diário em `/www/goullart-backups`.
 - Auditoria em `auditoria.json` (acessos e ações, só IP/hora/alvo); "Últimos acessos" no painel; aviso de login de IP novo pelo webhook de Config.
 - Token do Radar só como hash; CSP estrita no painel; serviço systemd confinado (`ProtectSystem=strict`, `UMask=0077`, sem capacidades).
+- Revisão de 05/12/2026 (`test/protecao-dados.test.js`): cookie sempre `Secure` e HSTS em produção; senhas erradas têm cota própria na
+  auditoria (não apagam logins e ações); aviso por webhook quando um IP é travado; webhook só para endereço externo, sem seguir
+  redirecionamento (`postarJsonExterno`); links do painel sempre no domínio oficial (`hostPublico`); CRM lido por `lerCrm()` (ignora
+  registro estragado) e importação recusa arquivo com item que não é registro; painel sem imagem de servidor de fora.
 
 ## Pendências conhecidas (nov/2026)
 
