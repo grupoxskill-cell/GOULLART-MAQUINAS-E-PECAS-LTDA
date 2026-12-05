@@ -1507,3 +1507,42 @@ test('rodada 19 (pós-verificação): slogan "vendo ou troco por/p/ <qualquer co
   assert.deepEqual(bloqueia, []);
   assert.deepEqual(le, []);
 });
+
+test('rodada 20 (pós-verificação): o que vem depois do trecho benigno do slogan ("por motivo de saúde. Aceito Hilux", "em Rio Verde por trator") ainda é lido; nome de carro que também é município, "Dou carreta/patrola", "580k de entrada" com artigo e "Vende-se ou troca-se" sozinho', () => {
+  const R = "Rio Verde - GO", H = "ESCAVADEIRA CAT 320D", E = "Escavadeira Cat 320D 2018";
+  const w = (t, ...ls) => [t, ...ls, "R$ 400.000", R].join("\n");
+  const bloqueia = [], le = [];
+  const bloqueiaLinha = (txt) => { const a = lerAnuncio(txt); if (a.horas !== "" || a.ano !== "") bloqueia.push(txt.split("\n").slice(0, 3).join(" / ")); };
+  const leLinha = (txt) => { const a = lerAnuncio(txt); if (a.horas !== "4.500 h" || a.ano !== "2018") le.push(txt.split("\n").slice(0, 3).join(" / ")); };
+  for (const l of [
+    "Vendo ou troco por motivo de saúde. Aceito Hilux 2016 | 90.000 km", "Vendo ou troco por motivo de saúde. Aceito Hilux 2016 • 90.000 km", "Vendo ou troco por 150 mil. Aceito Hilux | Ano 2016 | 90.000 km",
+    "Vendo ou troco p/ urgência - aceito Hilux | Ano 2016 | 90.000 km", "Vendo ou troco por motivo de viagem, em Case 580 | Horímetro 7.777", "Vendo ou troco por saúde; troco em trator | Horímetro 7.777",
+    "Vendo ou troco em Rio Verde com Hilux | Ano 2016 | 90.000 km", "Vendo ou troco em Rio Verde por trator | Horímetro 7.777", "Vendo ou troco em Rio Verde, aceito trator | Horímetro 7.777",
+    "Vendo ou troco por motivo de saúde. Tenho também Case 580 | 7.777 h", "Vendo ou troco por motivo de saúde. Compro trator | Horímetro 7.777", "Vendo ou troco por motivo de saúde. Pago diferença em Hilux | Ano 2016 | 90.000 km",
+    "Vendo ou troco em Mercedes 1113 | Ano 1985 | 600.000 km", "Vendo ou troco em Santana | Ano 1998 | 150.000 km", "Vendo ou troco em Bandeirante | Ano 1990 | 250.000 km", "Vendo ou troco em Santa Fé | Ano 2012 | 90.000 km",
+    "Vendo ou troco em Rio Verde por Scania | Ano 1985 | 600.000 km", "Vendo ou troco em Goiânia por trator Ferguson | Ano 2005 | Horímetro 9.900", "Vendo ou troco em Brasília | Ano 1978 | 150.000 km",
+    "Dou patrola | Horímetro 7.777", "Dou esteira | Horímetro 7.777", "Dou carreta | Ano 2016 | 400.000 km", "Dou cavalo mecânico | Ano 2016 | 400.000 km", "Dou ônibus | Ano 2016 | 400.000 km",
+    "Pago com uma patrola | Horímetro 7.777", "Pago com carreta | Ano 2016 | 400.000 km", "Dou uma 950K | Ano 2013 | Horímetro 7.777", "Dou minha 950K | Horímetro 7.777",
+    "Aceito sua 580k de entrada | Horímetro 7.777", "Aceito uma 580k de entrada | Ano 2016", "Dou minha 580k de entrada | Horímetro 7.777", "Aceito troca em máquina tipo 950K | Horímetro 7.777", "Aceito troca tipo 580K | Horímetro 7.777"]) bloqueiaLinha(w(H, l));
+  bloqueiaLinha(w(H + " • Condição: seminova, vendo ou troco por motivo de saúde. Aceito Hilux • Ano 2016 • 90.000 km"));
+  for (const l of [
+    "Vendo ou troco por conta de obra", "Vendo ou troco por problema de saúde", "Vendo ou troco por dificuldade", "Vendo ou troco em Rio Verde/GO", "Vendo ou troco em Goiânia/GO", "Vendo ou troco em Cuiabá-MT",
+    "Vendo ou troco no interior de Goiás", "Vendo ou troco na região de Rio Verde", "Vendo ou troco na cidade de Rio Verde", "Vendo ou troco por 150 mil – Rio Verde", "Vendo ou troco por 150 mil Neg",
+    "Vendo ou troco por no mínimo 150 mil", "Vendo ou troco por em torno de 150 mil", "Vendo ou troco por inventário", "Vendo ou troco por separação", "Vendo ou troco por redução de frota",
+    "Vendo ou troco para sair rápido", "Vendo ou troco p/ liberar espaço", "Vendo ou troco no ato da compra", "Vendo ou troco em Santa Rosa", "Vendo ou troco em Campo Grande", "Vendo ou troco em Santa Maria",
+    "Vendo ou troco por motivo de saúde, escavadeira revisada", "Vendo ou troco por motivo de viagem, em Rio Verde", "Vendo ou troco, em ótimo estado, esteira nova", "Vendo ou troco com motor Perkins",
+    "Aceito troca, esteira nova", "Aceito moto CG160", "Aceito carro 80k/100k", "Aceito carro até 100k/120k", "Aceito carro rodado", "Aceito carro com hidráulica e ar", "Vendo ou troco p/urgência",
+    "Vendo ou troco por motivo de saúde. Aceito pix"]) leLinha(w(E, l + " | Horímetro 4.500"));
+  leLinha(w(E + " | Condição: financio, motor Perkins, aceito carro | Horímetro 4.500"));
+  leLinha(w(E + " - Vende-se ou troca-se por motivo de saúde - Ano 2018 - Horímetro 4.500"));
+  leLinha(w(E + " - Vendo ou troco por motivo de saúde - Ano 2018 - Horímetro 4.500"));
+  leLinha(w(E + " • Condições: laudo cautelar • Aceito troca • Atendimento 08:00 às 18:00 • Horímetro: 4.500"));
+  assert.deepEqual(bloqueia, []);
+  assert.deepEqual(le, []);
+  // "Vende-se ou troca-se" sozinho na linha não vira "Vende-se" (cidade "Vende", UF SE) no campo privado
+  assert.equal(lerAnuncio("TRATOR VALTRA BM 125 2015\nVende-se ou troca-se\nHorímetro 3.200\nR$ 150.000").local, "");
+  // custo: 2.000 repetições de "950K" não pesam (antes 2,7 s)
+  const t0 = Date.now();
+  lerAnuncio(["Escavadeira Cat 320D 2018", "Aceito troca em " + "950K ".repeat(2000) + "| Horímetro 4.500", "R$ 150.000", R].join("\n"));
+  assert.ok(Date.now() - t0 < 1500);
+});
