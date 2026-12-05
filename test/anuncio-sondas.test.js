@@ -1913,6 +1913,43 @@ test('rodada 26 (pós-verificação): "Pego"/"Dou" benignos só valem sem objeto
     const a = lerAnuncio(t);
     assert.deepEqual([a.ano, a.horas], ["", ""], t);
   }
+  // achados da verificação final: objeto depois de "e"/"se levar"/";" com ano rotulado ou "80 mil km", marca sem ano, "pegando" no começo, separadores "=>", "⇒", "[", aspas e "●" depois do slogan
+  const vaza2 = [];
+  for (const t of [
+    "Dou 10 mil de desconto no pix e Case 580N, ano 2014\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000\nPego entrada; Kia Sportage 80 mil km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 - 4.500 horas\nDou 5% de desconto e Volvo FH, ano 2014\nRio Verde - GO",
+    "Pego pix e Kia Sportage, ano 2014, 80.000 km\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pegando pix e Dynapac CA 250\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou 10 mil de desconto se levar Kia Sportage, ano 2014\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Vendo ou troco => pra trator Valtra BM 125 2014 7.777 h\nEscavadeira Cat 320D 2018\n4.500 h\nRio Verde - GO",
+    "Vende-se ou troca-se ⇒ p/ Case 580N 2012 9.000 h\nEscavadeira Cat 320D 2018\n4.500 h\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 - VENDO OU TROCO [pra trator Valtra BM 125 2014 7.777 h]\n4.500 h\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 - Vendo ou troco \"pra trator Valtra BM 125 2014 7.777 h\" - Rio Verde - GO\n4.500 h",
+    "Vendo ou troco ● pra trator Valtra BM 125 | 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+  ]) {
+    const a = lerAnuncio(t);
+    if (!["", "2018"].includes(a.ano) || !["", "4.500 h"].includes(a.horas) || OBJETO.test(a.titulo) || /volvo|ca ?250|mercedes|jeep|compass|ranger/i.test(a.titulo)) vaza2.push(`${JSON.stringify(t)} => ${a.titulo}|${a.ano}|${a.horas}`);
+  }
+  assert.deepEqual(vaza2, []);
+  // formatos comuns com "Dou garantia"/"Pego pix" que não podem perder título, ano e horas
+  const perde2 = [];
+  for (const t of [
+    "Vendo Escavadeira Cat 320D 2018 e dou garantia, com 4.500 horas, Rio Verde - GO",
+    "Vendo Escavadeira Cat 320D 2018, dou garantia de 3 meses, com 4.500 horas, em Rio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Dou garantia de 500 horas | 4.500 horas | Rio Verde - GO",
+    "Dou garantia na máquina | Escavadeira Cat 320D 2018 | 4.500 horas | Rio Verde - GO\nR$ 350.000",
+    "Escavadeira Cat 320D 2018 / Dou garantia / 4.500 horas / Rio Verde - GO",
+    "Dou garantia de 6 meses na Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou garantia na Escavadeira Cat 320D 2018 - Horímetro 4.500\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018\nDou frete até sua fazenda. Horímetro 4.500\nRio Verde - GO",
+    "Escavadeira Cat 320D / Pego pix / Ano 2018 / Horímetro 4.500\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Vendo ou troco por menos | 4.500 h | Rio Verde - GO",
+  ]) {
+    const a = lerAnuncio(t);
+    if (a.ano !== "2018" || a.horas !== "4.500 h" || !/^escavadeira cat 320d/i.test(a.titulo)) perde2.push(`${JSON.stringify(t)} => ${a.titulo}|${a.ano}|${a.horas}`);
+  }
+  assert.deepEqual(perde2, []);
   // a pá carregadeira com horas antes do "Pego entrada" mantém ano e horas
   const pa = lerAnuncio("Pá Carregadeira Cat 950H 2019\n8.506 horas - Pego entrada de 30%\nLondrina - PR");
   assert.deepEqual([pa.titulo, pa.ano, pa.horas, pa.cidadePublica], ["Pá Carregadeira Cat 950H 2019", "2019", "8.506 h", "Londrina - PR"]);
