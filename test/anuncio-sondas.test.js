@@ -1380,3 +1380,86 @@ test('rodada 17 (verificação): resposta de ficha, frase comercial, banco, vers
   // o que bloqueava continua bloqueando
   for (const l of ["Aceito troca em Volvo L60 | 7.777 h", "Aceito troca em Kobelco | 7.777 h", "Troco por trator | 7.777 h", "Aceito Volvo na troca | 7.777 h", "Aceito troca em Case 580 | 8.100 h", "Troco por Bell 20D | 7.777 h", "Dou trator Valtra de entrada | 7.777 h", "Pego trator Valtra | 7.777 h", "Financio! Aceito troca em trator | 7.777 h", "Vendo ou troco por trator | 7.777 h", "Vendo ou troco p/ trator | 7.777 h", "Vendo ou troco, por trator | 7.777 h", "Aceito troca, pago diferença Kobelco | 7.777 h", "Aceito troca em 416E | 7.777 h", "Aceito troca em MF 275 | 7.777 h", "Troco por Terex | 7.777 h", "Troco por LiuGong | 7.777 h"]) assert.equal(lerAnuncio(w(H, l)).horas, "", l);
 });
+
+test('rodada 18 (autoverificação): anúncio em CAIXA ALTA com marca de máquina na troca ("ACEITO VOLVO NA TROCA", "BELL") bloqueia; resposta de ficha e versão de carro em CAIXA ALTA leem', () => {
+  const R = "Rio Verde - GO", H = "ESCAVADEIRA CAT 320D";
+  const w = (l) => [H, l, "R$ 350.000", R].join("\n");
+  const falhas = [];
+  for (const l of ["ACEITO VOLVO NA TROCA | 7.777 H", "ACEITO BELL NA TROCA | 7.777 H", "ACEITO TROCA EM KOBELCO | HORÍMETRO 4.500", "ACEITO TROCA POR CASE | HORÍMETRO 4.500", "ACEITO NEW HOLLAND NA TROCA | 7.777 H", "Aceito Volvo na troca | 7.777 h", "Aceito Bell na troca | 7.777 h", "Aceito troca em Volvo L60 | 4.500 h", "Aceito troca em Volvo | 4.500 h"]) if (lerAnuncio(w(l)).horas !== "") falhas.push(l);
+  for (const l of ["ACEITO TROCA, FINANCIO PELO BNDES | 4.500 H", "ACEITO TROCA - PRONTA ENTREGA | 4.500 H", "ACEITO TROCA, VENHA CONHECER | 4.500 H", "ACEITO TROCA - OPORTUNIDADE ÚNICA | 4.500 H", "ACEITO HILUX SRV NA TROCA | 4.500 H", "ACEITO TROCA - SEM BUROCRACIA | 4.500 H", "Aceito Volvo XC60 na troca | 4.500 h", "Dou Volvo XC60 de entrada | 4.500 h", "Dou Hyundai HB20 de entrada | 4.500 h", "Aceito troca - Oportunidade Única | 4.500 h"]) if (lerAnuncio(w(l)).horas !== "4.500 h") falhas.push(l);
+  assert.deepEqual(falhas, []);
+});
+
+test('rodada 18 (pós-verificação): slogan com ";" ou "p/" colado, ". Por trator", "Dou/Pago com <veículo>", marca de máquina em CAIXA ALTA, "950k"/"140 K" e carro com nome de modelo seguem a regra: máquina na troca bloqueia, carro e motivo de venda leem', () => {
+  const R = "Rio Verde - GO", T = "TRATOR VALTRA BM 125", E = "Escavadeira Cat 320D 2018";
+  const w = (t, l) => [t, l, "R$ 150.000", R].join("\n");
+  const bloqueia = [], le = [], bloqueiaHoras = [];
+  for (const l of [
+    "ACEITO VOLVO NA TROCA | 7.777 H", "ACEITO TROCA - VOLVO | 7.777 H", "ACEITO TROCA, VOLVO | 7.777 H", "ACEITO TROCA: VOLVO | 7.777 H",
+    "Aceito BELL na troca | 7.777 h", "ACEITO FIAT ALLIS NA TROCA · 7.777 horas", "Aceito HIAB na troca | 7.777 h", "Aceito SAME na troca | 7.777 h",
+    "Aceito KATO na troca | 7.777 h", "Aceito MACK na troca | 7.777 h", "Aceito XGMA na troca | 7.777 h", "Aceito LGMG na troca | 7.777 h",
+    "Aceito Mustang na troca | 7.777 h", "Aceito Lamborghini na troca | 7.777 h", "ACEITO CLARK NA TROCA | 7.777 H", "ACEITO DEUTZ NA TROCA | 7.777 H",
+    "ACEITO LANDINI NA TROCA | 7.777 H", "ACEITO FURUKAWA NA TROCA | 7.777 H", "Aceito troca em 140 K | 7.777 h", "Aceito troca em 950 K | 7.777 h",
+    "Aceito troca em 950k | 7.777 h", "Aceito troca em 310 K | 7.777 h", "Vendo ou troco por dinheiro ou outro trator | Ano 2015 | 4.500 h", "Vendo ou troco por qualquer trator | Ano 2015 | 4.500 h",
+    "Vendo ou troco em dinheiro ou trator | Ano 2015 | 4.500 h", "Vendo ou troco por qualquer Case | Ano 2015 | 4.500 h", "Vendo ou troco por valor equivalente em trator | Ano 2015 | 4.500 h", "Vendo ou troco por melhor trator | Ano 2015 | 4.500 h",
+    "Vendo ou troco por maior Case | Ano 2015 | 4.500 h", "Vendo ou troco por quem tiver trator | Ano 2015 | 4.500 h", "Vendo ou troco com nota de trator | Ano 2015 | 4.500 h", "Vendo ou troco por cliente com Valtra | Ano 2015 | 4.500 h",
+    "Vendo ou troco no pix ou trator | Ano 2015 | 4.500 h", "Vendo ou troco, em trator | Ano 2015 | 4.500 h", "Vendo ou troco, em Case 580 | Ano 2015 | 4.500 h", "Vendo ou troco, em outro trator | Ano 2015 | 4.500 h",
+    "Vendo ou troco, com trator | Ano 2015 | 4.500 h", "Vendo ou troco, pelo Case 580 | Ano 2015 | 4.500 h", "Vendo ou troco, num trator maior | Ano 2015 | 4.500 h", "Vendo ou troco, numa Valtra BM 100 | Ano 2015 | 4.500 h",
+    "Vendo ou troco, na Case 580 | Ano 2015 | 4.500 h", "Vendo ou troco, no trator | Ano 2015 | 4.500 h", "Vendo ou troco; em trator | Ano 2015 | 4.500 h", "Troca-se ou vende-se por trator | Ano 2015 | 4.500 h",
+    "Troca-se e vende-se por trator | Ano 2015 | 4.500 h", "Troca-se ou vende-se por Case 580 | Ano 2015 | 4.500 h", "Troca-se ou vende-se por Valtra BM 100 | Ano 2015 | 4.500 h", "Troca-se ou vende-se por outro trator | Ano 2015 | 4.500 h",
+    "Troca-se ou vende-se p/ trator | Ano 2015 | 4.500 h", "Troca-se / vende-se por trator | Ano 2015 | 4.500 h", "Vendo ou troco - por trator | Ano 2015 | 4.500 h", "Vendo ou troco – por trator | Ano 2015 | 4.500 h",
+    "Vendo ou troco (por trator) | Ano 2015 | 4.500 h", "Vendo ou troco p/trator | Ano 2015 | 4.500 h", "Vendo ou troco. Por trator | Ano 2015 | 4.500 h", "Dou Hilux de entrada. Aceito troca em trator | Ano 2015 | 4.500 h",
+    "Dou Hilux de entrada. Aceito trator | Ano 2015 | 4.500 h", "Dou Hilux de entrada. Troco por trator | Ano 2015 | 4.500 h", "Dou carro de entrada. Pego trator | Ano 2015 | 4.500 h", "Dou Hilux de entrada. Aceito Case 580 | Ano 2015 | 4.500 h",
+    "Dou Hilux de entrada. Troco por Valtra | Ano 2015 | 4.500 h", "Dou Hilux de entrada! Aceito troca em Case 580 | Ano 2015 | 4.500 h", "Dou Hilux na entrada. Financio o restante | Ano 2015, 80.000 km", "Dou carro na entrada e financio o resto | Ano 2015, 80.000 km",
+    "Dou meu carro na entrada | Ano 2015, 80.000 km", "aceito pix, Volvo com 4.500 horas", "aceito pix, Furukawa com 4.500 h", "aceito pix, Bell com 4.500 h",
+    "aceito pix ou trator | Horímetro 7.777", "recebo pix ou trator | Horímetro 7.777", "aceito pix e Case 580 | 7.777 h", "aceito pix, cartão e trator | Horímetro 7.777",
+    "Aceito Blazer | Ano 2016, 80.000 km", "Dou Silverado de entrada | Ano 2016 | 80.000 km", "Dou Sportage de entrada | 80.000 km", "Dou Vectra de entrada | Ano 2008 | 120.000 km",
+    "Aceito Passat | Ano 2016, 80.000 km", "Aceito Ducato | Ano 2016, 80.000 km", "Aceito pix e Corolla | Ano 2016 | 80.000 km", "Aceito pix e Corolla | 80.000 km",
+    "Aceito troca - máquina pesada | Com 7.100 horas", "Aceito troca em equipamento pesado | Horímetro 7.100", "Aceito troca em Hyundai | 4.500 h", "Aceito Volvo na troca | 7.777 h"]) { const a = lerAnuncio(w(T, l)); if (a.horas !== "" || a.ano !== "") bloqueia.push(l); } // máquina, marca ou objeto desconhecido na troca: ano e horas em branco
+  for (const l of [
+    "Financio 100% | Dou Kobelco 7.777 h", "Financio 100% | Dou Hilux Ano 2016 | 90.000 km", "Financio 100% | Pago com Hilux | Ano 2016 | 90.000 km", "Financio 100% | Dou Hilux Ano 2016, 90.000 km"]) { const a = lerAnuncio(w(E, l)); if (a.ano !== "2018" || a.horas !== "") bloqueiaHoras.push(l); } // "Financio 100% | Dou X…": o dado do objeto não vira dado da máquina
+  for (const l of [
+    "Aceito troca em Gol 1000 | 4.500 h", "Aceito troca em Uno 1000 | 4.500 h", "Aceito troca em Palio 1000 | 4.500 h", "Aceito troca em Hilux 2800 | Horímetro 4.500",
+    "Aceito troca em Ranger 3200 | 4.500 h", "Aceito troca em Civic 1800 | 4.500 h", "Aceito troca em Moto 1000cc | 4.500 h", "Aceito troca em Hilux 2.8 177cv | 4.500 h",
+    "Aceito troca em Amarok 2.0 180cv | 4.500 h", "Aceito troca em Gol 1.600 | 4.500 h", "Aceito Hilux 2.8 177cv na troca | 4.500 h", "Aceito moto Honda 150cc | com 4.500 horas",
+    "Aceito troca em carro e 5.000 | 4.500 h", "Aceito troca em carro com 5.000 | 4.500 h", "Aceito troca em carro, 5.000 | 4.500 h", "Aceito troca em carro (5.000) | 4.500 h",
+    "Aceito troca em carro 5.000 de volta | 4.500 h", "Aceito troca em moto e 3.000 | 4.500 h", "Aceito troca - entrada 5.000 | 4.500 h", "Aceito carro + 5.000,00 | 4.500 h",
+    "Aceito carro e 5.000 de volta | 4.500 h", "Dou 5.000 de entrada | 4.500 h", "Dou 50K de entrada | 4.500 h", "Aceito troca em carro até 50K | 4.500 H",
+    "Aceito troca em carro até 100K | 4.500 H", "Aceito troca em carro até 50k | 4.500 h", "Aceito troca em caminhão pesado | 4.500 h", "Aceito troca em carro, pago diferença combinada | 4.500 h",
+    "Aceito troca em Volvo XC60 | 4.500 h", "Aceito Volvo V40 na troca | 4.500 h", "Dou Volvo S60 de entrada | 4.500 h", "Aceito troca em Peugeot 208 | 4.500 h",
+    "Aceito troca em Citroën C3 | 4.500 h", "Aceito troca em BMW X1 | 4.500 h", "Aceito troca em Audi A3 | 4.500 h", "Aceito troca em Gol G4 | 4.500 h",
+    "Aceito troca em Amarok V6 | 4.500 h", "Aceito troca em carro 7 lugares | 4.500 h", "Aceito troca em carro com multimídia e couro | 4.500 h", "Aceito troca em carro com direção hidráulica | 4.500 h",
+    "Aceito troca em carro batido | 4.500 h", "Vendo ou troco por motivos de saúde | 4.500 h", "Vendo ou troco por motivos pessoais | 4.500 h", "Vendo ou troco por não ter mais uso | 4.500 h",
+    "Vendo ou troco por estar parado | 4.500 h", "Vendo ou troco por fim de safra | 4.500 h", "Vendo ou troco por aposentadoria | 4.500 h", "Vendo ou troco por herança | 4.500 h",
+    "Vendo ou troco p/ urgência | 4.500 h", "Vendo ou troco por motivo de viagem | 4.500 h", "Vendo ou troco, em Rio Verde | 4.500 h", "Vendo ou troco por dinheiro | 4.500 h",
+    "Vendo ou troco por qualquer proposta | 4.500 h", "Vendo ou troco com urgência | 4.500 h", "Vendo ou troco na hora | 4.500 h", "Vendo ou troco pelo melhor preço | 4.500 h",
+    "Vendo ou troco para investidor | 4.500 h", "ACEITO TROCA, FINANCIO PELO BNDES | 4.500 H", "ACEITO TROCA - PRONTA ENTREGA | 4.500 H", "ACEITO HILUX SRV NA TROCA | 4.500 H",
+    "Aceito Hilux SRV na troca | 4.500 h", "Aceito Hyundai HB20 na troca | 4.500 h", "Dou Hyundai HB20 de entrada | 4.500 h", "Troca: Sim | 4.500 h",
+    "Aceito troca - Pronta Entrega | 4.500 h", "Dou garantia de 12 meses | 4.500 h", "Dou nota fiscal | 4.500 h", "Dou frete grátis | 4.500 h",
+    "Dou desconto à vista | 4.500 h", "Aceito pix, cartão, com 4.500 horas", "Aceito pix, cartão. Equipamento com 4.500 h", "aceito pix e financiamento | 4.500 h",
+    "aceito pix e cartão | 4.500 h", "aceito pix, cartão e carta | 4.500 h", "aceito pix e moto | 4.500 h"]) { const a = lerAnuncio(w(E, l)); if (a.ano !== "2018" || a.horas !== "4.500 h") le.push(l); } // carro, moto, valor, motivo de venda, enfeite e pagamento seguem lendo
+  assert.deepEqual(bloqueia, []);
+  assert.deepEqual(bloqueiaHoras, []);
+  assert.deepEqual(le, []);
+  // "Condição:" no meio da linha: estado e horas da máquina seguem lendo, máquina de troca bloqueia
+  const falhasCond = [];
+  for (const [l, ano, horas] of [
+    ["Escavadeira Cat 320D 2018 • Condição: em perfeito estado, 4.500 horas, aceito Hilux 2016 90.000 km", "2018", "4.500 h"],
+    ["Escavadeira Cat 320D 2018 • Condição: bem conservada, 4.500 horas, aceito pix e carro", "2018", "4.500 h"],
+    ["Escavadeira Cat 320D 2018 • Condição: novinha, com 4.500 horas, aceito como entrada HB20 2016 90.000 km", "2018", "4.500 h"],
+    ["Escavadeira Cat 320D 2018 | Condição: aceito troca em carro | Horímetro 4.500", "2018", "4.500 h"],
+    ["Escavadeira Cat 320D 2018 • Condição: aceito carro, moto ou caminhão • Ano 2018 • Horímetro 4.500", "2018", "4.500 h"],
+    ["Escavadeira Cat 320D 2018 • Condição: aceito Hilux 2016 • Ano 2016 • 80.000 km", "2018", ""],
+    ["Escavadeira Cat 320D 2018 • Condição: aceito Kobelco • Horímetro 7.777", "2018", ""]]) { const a = lerAnuncio([l, "R$ 150.000", R].join("\n")); if (a.ano !== ano || a.horas !== horas) falhasCond.push(l); }
+  assert.deepEqual(falhasCond, []);
+  // caminhão: o km é do caminhão mesmo com "carro e moto" por perto; km de carro sozinho não vira dado
+  const falhasKm = [];
+  for (const [linhas, horas] of [
+    [["Caminhão Mercedes 1620 2011 400.000 km (carro e moto na troca)", "R$ 280.000", "Rio Verde - GO"], "400.000 km"],
+    [["Caminhão carro-pipa Mercedes 1620 2010 | 450.000 km", "R$ 280.000", "Rio Verde - GO"], "450.000 km"],
+    [["Caminhão Mercedes-Benz Atego 2429 2015 | 450.000 km | carro de apoio incluso", "R$ 280.000", "Rio Verde - GO"], "450.000 km"],
+    [["CAMINHÃO SCANIA R450 2014", "450.000 km rodados (carro e moto aceito na troca)", "R$ 280.000", "Rio Verde - GO"], "450.000 km"],
+    [["Caminhão Mercedes 1620 baú 2010 - 450.000 km - moto-bomba incluída", "R$ 280.000", "Rio Verde - GO"], "450.000 km"],
+    [["Hilux 2015 80.000 km", "R$ 280.000", "Rio Verde - GO"], ""]]) { const a = lerAnuncio(linhas.join("\n")); if (a.horas !== horas) falhasKm.push(linhas[0]); }
+  assert.deepEqual(falhasKm, []);
+});
