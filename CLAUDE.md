@@ -59,6 +59,10 @@ Cards do Radar levam código, máquina, ano, horas, preço anunciado → preço 
   redirecionamento (`postarJsonExterno`); links do painel sempre no domínio oficial (`hostPublico`); CRM lido por `lerCrm()` (ignora
   registro estragado) e importação recusa arquivo com item que não é registro; painel sem imagem de servidor de fora.
 
+- Login em duas etapas (opcional, `lib/totp.js`, `test/duas-etapas.test.js`): Júnior liga em ADM > Config. com a senha atual e um código do
+  aplicativo autenticador; 8 códigos reserva de uso único (só o hash fica no servidor). Celular e códigos perdidos:
+  `DATA_DIR=... node scripts/desligar-2fa.mjs` no servidor.
+
 ## Pendências conhecidas (nov/2026)
 
 - Proteger o `master` (ação do dono no GitHub): PR obrigatório com a verificação "validar", 0 aprovações, sem force push nem exclusão.

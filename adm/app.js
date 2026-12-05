@@ -32,7 +32,7 @@ async function api(caminho, opcoes = {}) {
     body: opcoes.body && typeof opcoes.body !== "string" ? JSON.stringify(opcoes.body) : opcoes.body });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && caminho !== "/entrar") { mostrarLogin(); throw new Error("Faça login."); }
-  if (!r.ok) throw new Error(d.erro || "Erro ao salvar.");
+  if (!r.ok) throw Object.assign(new Error(d.erro || "Erro ao salvar."), { dados: d });
   return d;
 }
 
@@ -59,6 +59,8 @@ function mostrarLogin() {
   document.getElementById("aviso").hidden = true;
   document.getElementById("app").hidden = true;
   document.getElementById("tela-login").hidden = false;
+  document.getElementById("campo-codigo").hidden = true;
+  document.getElementById("codigo").value = "";
   document.getElementById("senha").focus();
 }
 document.getElementById("form-login").addEventListener("submit", async (e) => {
@@ -66,10 +68,20 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   const erro = document.getElementById("login-erro");
   erro.textContent = "";
   try {
-    await api("/entrar", { method: "POST", body: { senha: document.getElementById("senha").value } });
-    document.getElementById("senha").value = "";
+    const codigo = document.getElementById("codigo");
+    await api("/entrar", { method: "POST", body: { senha: document.getElementById("senha").value, codigo: codigo.value.trim() || undefined } });
+    document.getElementById("senha").value = codigo.value = "";
+    document.getElementById("campo-codigo").hidden = true;
     iniciar();
-  } catch (err) { erro.textContent = err.message; }
+  } catch (err) {
+    erro.textContent = err.message;
+    // Login em duas etapas ligado: a senha conferiu e agora o servidor pede o código do aplicativo.
+    if (err.dados?.precisaCodigo) {
+      const codigo = document.getElementById("codigo");
+      document.getElementById("campo-codigo").hidden = false;
+      codigo.value = ""; codigo.focus();
+    }
+  }
 });
 
 // ---------- Abas ----------
@@ -898,6 +910,7 @@ async function config() {
   const sair = h("button", { class: "btn perigo" }, "Sair do ADM");
   sair.addEventListener("click", async () => { await api("/sair", { method: "POST" }).catch(() => {}); mostrarLogin(); });
   const painelWhats = await painelWhatsapp();
+  const painel2fa = await painelDuasEtapas();
   conteudo.replaceChildren(
     painelWhats,
     h("div", { class: "painel" }, h("h2", {}, "Margem do Radar"),
@@ -910,10 +923,71 @@ async function config() {
       h("p", { class: "muted" }, "Quando entra uma oferta, o ADM manda os dados (com o link para aprovar) para este endereço. Ligue-o a uma automação que mande para o seu WhatsApp."),
       h("label", {}, "Endereço do aviso", aviso), salvarAviso),
     h("div", { class: "painel" }, h("h2", {}, "Trocar senha"), h("label", {}, "Senha atual", atual), h("label", {}, "Nova senha (14+ caracteres)", nova), trocar),
+    painel2fa,
     h("div", { class: "painel" }, h("h2", {}, "Cópia de segurança"),
       h("p", { class: "muted" }, "O servidor já faz backup todo dia. Aqui você baixa uma cópia para guardar com você. O arquivo tem preços de origem e contatos: não envie para ninguém."),
       baixar),
     h("div", { class: "painel" }, sair));
+}
+
+// ---------- Login em duas etapas ----------
+// Além da senha, o ADM pede um código de 6 dígitos que muda a cada 30 segundos no celular de Júnior.
+// A chave e os códigos reserva aparecem uma única vez; o servidor nunca os devolve depois.
+async function painelDuasEtapas() {
+  let st = await api("/2fa");
+  const caixa = h("div", { class: "painel" });
+  const titulo = () => h("h2", {}, "Login em duas etapas");
+  function desligado() {
+    const atual = h("input", { type: "password", autocomplete: "current-password" });
+    const ligar = h("button", { class: "btn" }, "Ligar login em duas etapas");
+    ligar.addEventListener("click", () => acao(ligar, async () => {
+      const r = await api("/2fa/iniciar", { method: "POST", body: { atual: atual.value } });
+      confirmar(r);
+    }));
+    caixa.replaceChildren(titulo(),
+      h("p", { class: "muted" }, "Desligado. Com ele ligado, quem descobrir a senha não entra sem o seu celular. Você precisa de um aplicativo autenticador (o app Senhas do iPhone, Google Authenticator ou Microsoft Authenticator)."),
+      h("label", {}, "Senha atual", atual), ligar);
+  }
+  function confirmar(r) {
+    const chave = h("textarea", { readonly: true, rows: 2 }, r.chave.replace(/(.{4})/g, "$1 ").trim()); // 32 letras: não cabem numa linha no celular
+    const codigo = h("input", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 7, placeholder: "000000" });
+    const ok = h("button", { class: "btn" }, "Confirmar e ligar");
+    ok.addEventListener("click", () => acao(ok, async () => {
+      const fim = await api("/2fa/confirmar", { method: "POST", body: { codigo: codigo.value } });
+      reserva(fim.reserva);
+    }));
+    const cancelar = h("button", { class: "btn sec" }, "Cancelar");
+    cancelar.addEventListener("click", desligado);
+    caixa.replaceChildren(titulo(),
+      h("p", { class: "muted" }, "1) No celular, toque em \"Abrir no aplicativo autenticador\". Se estiver no computador, abra o aplicativo, escolha adicionar conta por chave e digite a chave abaixo. 2) Digite aqui o código de 6 dígitos que o aplicativo mostrar. Nada muda no login até você confirmar."),
+      h("p", {}, h("a", { class: "btn sec", href: r.link }, "Abrir no aplicativo autenticador")),
+      h("label", {}, "Chave (aparece só agora)", chave),
+      h("label", {}, "Código do aplicativo", codigo), ok, cancelar);
+  }
+  function reserva(codigos) {
+    const lista = h("textarea", { readonly: true, rows: codigos.length }, codigos.join("\n"));
+    const pronto = h("button", { class: "btn" }, "Já guardei os códigos");
+    pronto.addEventListener("click", async () => { st = await api("/2fa"); ligado(); });
+    caixa.replaceChildren(titulo(),
+      h("p", {}, h("strong", {}, "Ligado. Guarde estes códigos reserva agora: eles não aparecem de novo.")),
+      h("p", { class: "muted" }, "Cada um vale uma vez e entra no lugar do código do aplicativo se você perder ou trocar o celular. Anote em papel ou guarde no gerenciador de senhas, nunca numa conversa."),
+      lista, pronto);
+  }
+  function ligado() {
+    const atual = h("input", { type: "password", autocomplete: "current-password" });
+    const codigo = h("input", { autocomplete: "one-time-code", maxlength: 12, placeholder: "Código do aplicativo ou reserva" });
+    const desligar = h("button", { class: "btn perigo" }, "Desligar login em duas etapas");
+    desligar.addEventListener("click", () => confirm("Desligar o login em duas etapas? O ADM volta a abrir só com a senha.") &&
+      acao(desligar, async () => {
+        await api("/2fa/desligar", { method: "POST", body: { atual: atual.value, codigo: codigo.value } });
+        st = { ativo: false }; desligado();
+      }, "Login em duas etapas desligado."));
+    caixa.replaceChildren(titulo(),
+      h("p", { class: "muted" }, `Ligado${st.desde ? ` desde ${data(st.desde)}` : ""}. Códigos reserva restantes: ${st.reservaRestante}.${st.reservaRestante <= 2 ? " Poucos códigos: desligue e ligue de novo para gerar outros." : ""}`),
+      h("label", {}, "Senha atual", atual), h("label", {}, "Código", codigo), desligar);
+  }
+  if (st.ativo) ligado(); else desligado();
+  return caixa;
 }
 
 // ---------- WhatsApp do Radar (API oficial da Meta) ----------
