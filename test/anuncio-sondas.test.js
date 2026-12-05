@@ -1711,3 +1711,47 @@ test('rodada 23 (pós-verificação): "Dou" bloqueia por padrão, milhar só é 
   lerAnuncio(["Escavadeira Cat 320D 2018", "Vendo ou troco em Rio Verde" + ", Jataí".repeat(2000) + ", trator 7.777 h", R].join("\n"));
   assert.ok(Date.now() - t0 < 1500);
 });
+
+test('rodada 24 (pós-verificação): "Entrada:" com pagamento e objeto, ano da "Condição:", "Pego" nega por padrão, milhar de valor, "p/" depois de pipe, "à vista … ou por"', () => {
+  const R = "Rio Verde - GO";
+  const M = (l) => ["ESCAVADEIRA CAT 320D", l, "R$ 350.000", R].join("\n"); // máquina à venda sem horas nem ano próprios: nada da linha de troca pode virar dado dela
+  const vaza = [];
+  for (const l of [
+    "Entrada: pix ou Hilux 2016 | 90.000 km", "Entrada: dinheiro ou carro | 90.000 km", "Entrada: pix ou trator Valtra | 7.777 h", "Entrada: 30% ou trator Valtra | 7.777 h", "Entrada: pix ou Hilux | Ano 2016",
+    "Vendo ou troco | Entrada: pix ou Hilux | 90.000 km | Ano 2018", "Aceito troca | Entrada: pix ou trator Valtra | 7.777 h",
+    "Condição: aceito carro | Ano 2016", "Condição: aceito troca | Hilux 2016 | Ano 2012",
+    "Vendo ou troco. Pego Caterpillar D6 2012 7.777 h", "Vendo ou troco. Pego seu trator Valtra BM 125 2012 7.777 h", "Vendo ou troco. Pego um 580L 7.777 h", "Vendo ou troco. Pego tbm um trator 7.777 h",
+    "Vendo ou troco. Pego também outro trator | 7.777 h", "Vendo ou troco. Pego mini escavadeira 7.777 h", "Vendo ou troco. Pega-se outro trator 7.777 h", "Pego qualquer trator | 7.777 h", "Pego dois tratores | 7.777 h",
+    "Vendo ou troco | p/ trator | 7.777 h", "Vendo ou permuto | por trator | 7.777 h", "Vendo ou permuto | por Hilux 2016 | 90.000 km",
+    "Vendo ou troco em Rio Verde GO à vista 150 mil ou por Case 580N 2012 | 7.777 h", "Dou meu Gol 2010 80.000 km como garantia", "Dou meu Corsa 2008 90.000 km e dou 6 meses de garantia",
+  ]) { const a = lerAnuncio(l.startsWith("Entrada") || l.startsWith("Condição") ? [`ESCAVADEIRA CAT 320D | ${l}`, "R$ 350.000", R].join("\n") : M(l)); if (a.horas !== "" || a.ano !== "" || a.titulo !== "ESCAVADEIRA CAT 320D") vaza.push(`${l} => ${a.titulo}|${a.ano}|${a.horas}`); }
+  assert.deepEqual(vaza, []);
+  // formatos comuns que seguem lendo ano e horas (e não podem voltar a bloquear)
+  const le = [];
+  for (const [l, ano] of [
+    ["Dou testes | Ano 2016", "2016"], ["Dou todos os documentos | Ano 2016", "2016"], ["Dou ótimo desconto | Ano 2016", "2016"], ["Dou de brinde um martelo hidráulico | Ano 2016", "2016"], ["Dou um bom desconto | Ano 2016", "2016"],
+    ["Dou o laudo | Ano 2016", "2016"], ["Pego e entrego | Ano 2016", "2016"], ["Pego pix e cartão | Ano 2016", "2016"], ["Pegamos propostas | Ano 2016", "2016"], ["Pego a máquina no local | Ano 2016", "2016"],
+    ["Pego na sua cidade | Ano 2016", "2016"], ["Pegamos obras de terraplenagem | Ano 2016", "2016"], ["Vendo ou troco. Pego e entrego | Ano 2016", "2016"], ["Vendo ou troco. Pego financiamento | Ano 2016", "2016"],
+    ["Aceito troca 8.500 | Ano 2016", "2016"], ["Aceito troca, volta: 8.500 | Ano 2016", "2016"], ["Aceito troca. Pago a diferença: 8.500 | Ano 2016", "2016"],
+    ["Entrada: pix | Ano 2016", "2016"], ["Entrada: 30% | Ano 2016", "2016"], ["Entrada 20% e o restante via FINAME/BNDES | Ano 2016", "2016"], ["Entrada: 20 mil, restante em 36x | Ano 2016", "2016"],
+    ["Entrada facilitada. Financio. Dou garantia | Ano 2016", "2016"], ["Condição: aceito troca | Ano 2016", "2016"], ["Condição: aceito troca | Ótimo estado | Ano 2016", "2016"],
+    ["Vendo ou troco | por motivo de saúde | Ano 2016", "2016"], ["Vendo ou troco - Rio Verde - GO | Ano 2016", "2016"],
+  ]) { const a = lerAnuncio(/^(?:Entrada|Condição)/.test(l) ? [`ESCAVADEIRA CAT 320D | ${l} | Horímetro 4.500`, "R$ 350.000", R].join("\n") : ["ESCAVADEIRA CAT 320D", l, "Horímetro 4.500", "R$ 350.000", R].join("\n")); if (a.ano !== ano || a.horas !== "4.500 h") le.push(`${l} => ${a.ano}|${a.horas}`); }
+  assert.deepEqual(le, []);
+  // "Vendo Escavadeira Cat 320D, dou todos os documentos. Ano 2018, 4.500 horas": "Dou" com documentos no meio da frase não apaga os dados
+  const d = lerAnuncio("Vendo Escavadeira Cat 320D, dou todos os documentos. Ano 2018, 4.500 horas. Rio Verde - GO");
+  assert.deepEqual([d.titulo, d.ano, d.horas], ["Escavadeira Cat 320D", "2018", "4.500 h"]);
+  // modelo com ponto de milhar depois de marca continua modelo (o "Ano" é do carro), e "Aceito troca 8.500" lê as horas da máquina
+  for (const l of ["Aceito troca: Mercedes 1.113 | Ano 2016", "Aceito troca - Ford 6.600 | Ano 2016", "Aceito troca em Case 1.150 | 7.777 h"]) { const a = lerAnuncio(M(l)); assert.equal(a.ano + a.horas, "", l); }
+  assert.equal(lerAnuncio(["ESCAVADEIRA CAT 320D", "Aceito troca 8.500 | 4.500 h", R].join("\n")).horas, "4.500 h");
+  // "Vendo ou troco - Rio Verde - GO" volta a dar a cidade pública; "Vende-se ou troca-se | Rio Verde - GO" não deixa " - |" no campo privado
+  for (const l of ["Vendo ou troco - Rio Verde - GO", "Vendo ou troco, Rio Verde - GO", "Vende-se ou troca-se - Rio Verde - GO"]) assert.equal(lerAnuncio(["ESCAVADEIRA CAT 320D", l, "Ano 2018"].join("\n")).cidadePublica, "Rio Verde - GO", l);
+  assert.ok(!/-\s*\|/.test(lerAnuncio("ESCAVADEIRA CAT 320D\nVende-se ou troca-se | Rio Verde - GO").local));
+  // custo: "Pego um" e "Entrada: pix ou" encadeados, milhar repetido e "p/" repetido
+  const t0 = Date.now();
+  lerAnuncio("Vendo ou troco. " + "Pego um ".repeat(1250) + "trator | 7.777 h");
+  lerAnuncio("ESCAVADEIRA CAT 320D\n" + "Entrada: pix ou ".repeat(600) + "Hilux | 7.777 h");
+  lerAnuncio("ESCAVADEIRA CAT 320D\nAceito troca " + "1.111 ".repeat(1500) + "| 7.777 h");
+  lerAnuncio("Vendo ou troco | p/ trator ".repeat(500) + "| 7.777 h");
+  assert.ok(Date.now() - t0 < 2500);
+});
