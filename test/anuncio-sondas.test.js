@@ -1546,3 +1546,43 @@ test('rodada 20 (pós-verificação): o que vem depois do trecho benigno do slog
   lerAnuncio(["Escavadeira Cat 320D 2018", "Aceito troca em " + "950K ".repeat(2000) + "| Horímetro 4.500", "R$ 150.000", R].join("\n"));
   assert.ok(Date.now() - t0 < 1500);
 });
+
+test('rodada 21 (pós-verificação): depois do trecho benigno do slogan o resto é relido como segmento próprio; cidade com UF, palavra colada à cidade, "Condição:" com objeto no segmento seguinte, custo limitado', () => {
+  const R = "Rio Verde - GO";
+  const C = (l) => ["ESCAVADEIRA CAT 320D", `${l} | 90.000 km`, "Ano 2018", "R$ 350.000", R].join("\n");
+  const bloqueia = [], le = [];
+  for (const l of [
+    "Vendo ou troco em Rio Verde/GO. Dou Hilux de entrada", "Vendo ou troco em Rio Verde/GO, dou Hilux de entrada", "Vendo ou troco em Rio Verde/GO. Aceito carro na troca", "Vendo ou troco em Rio Verde/GO. Pego carro na troca",
+    "Vendo ou troco em Rio Verde/GO ou por trator", "Vendo ou troco em Rio Verde ou por trator", "Vendo ou troco em Rio Verde e por trator", "Vendo ou troco em Rio Verde, pego outro trator 2016",
+    "Vendo ou troco em Rio Verde GO por trator", "Vendo ou troco em Rio Verde e região por trator", "Vendo ou troco em Cuiabá-MT tipo trator", "Vendo ou troco na região de Rio Verde e por trator",
+    "Vendo ou troco no interior de Goiás, dou outro trator", "Vendo ou troco por motivo de saúde. Dou Hilux de entrada", "Vendo ou troco por motivo de saúde, dou Hilux de entrada", "Vendo ou troco por dinheiro, pego outro trator 2016",
+    "Vendo ou troco em Rio Verde, Hilux 2016", "Vendo ou troco em Rio Verde (GO) por trator", "Vendo ou troco em Rio Verde, GO por trator", "Vendo ou troco em Rio Verde - GO - por trator",
+    "Vendo ou troco em Sorriso - pego gerador 2007 3.333 h", "Vendo ou troco em Sorriso, pego dumper 7.777 horas", "Vendo ou troco em Rio Verde, dou gerador 2007 3.333 h na troca",
+    "Dou um bitrem", "Dou um gerador", "Dou o meu trator", "Dou uma PC200 2012", "Dou a D6", "Dou um 416E", "Dou Scania", "Dou lancha", "Dou Mercedes 1113", "Dou barco", "Dou duas carretas",
+    "Vendo ou troco em Santana", "Vendo ou troco em Mercedes", "Vendo ou troco em Santa Fé", "Vendo ou troco em Brasília",
+  ]) { const a = lerAnuncio(C(l)); if (a.horas !== "") bloqueia.push(`${l} => ${a.ano}|${a.horas}`); }
+  for (const x of [
+    "ESCAVADEIRA CAT 320D • Condição: seminova, aceito troca • Weidemann 2016 • Horímetro 7.777\nR$ 350.000\n" + R,
+    "ESCAVADEIRA CAT 320D • Condição: seminova, aceito troca por | Atego 2016 | Ano 2018 | Horímetro 4.500\nR$ 350.000\n" + R,
+    "ESCAVADEIRA CAT 320D • Condição: aceito troca • PC200 • Horímetro 7.777\nR$ 350.000\n" + R,
+  ]) { const a = lerAnuncio(x); if (a.horas !== "") bloqueia.push(`${x.split("\n")[0]} => ${a.horas}`); }
+  const E = (l) => ["Escavadeira Cat 320D 2018", `${l} | Horímetro 4.500`, "R$ 350.000", R].join("\n");
+  for (const l of [
+    "Vendo ou troco em Feira de Santana", "Vendo ou troco em Santana de Parnaíba", "Vendo ou troco em Lagoa Santa", "Vendo ou troco em Casa Branca", "Vendo ou troco em Santa Fé do Sul",
+    "Vendo ou troco em Rio Verde/GO", "Vendo ou troco em Rio Verde GO", "Vendo ou troco em Rio Verde, GO", "Vendo ou troco em Rio Verde (GO)", "Vendo ou troco em Rio Verde - GO", "Vendo ou troco em Cuiabá-MT",
+    "Vendo ou troco na região de Rio Verde", "Vendo ou troco no interior de Goiás", "Vendo ou troco por motivo de saúde. Atendimento 08:00 às 18:00", "Vendo ou troco por motivo de saúde, escavadeira revisada",
+    "Dou garantia de 6 meses", "Dou lote de peças", "Dou esteira nova", "Dou desconto à vista", "Aceito Ônix", "Aceito Pálio", "Aceito carro, motor Cummins", "Vendo ou troco com motor Perkins",
+  ]) { const a = lerAnuncio(E(l)); if (a.horas !== "4.500 h" || a.ano !== "2018") le.push(`${l} => ${a.ano}|${a.horas}`); }
+  assert.deepEqual(bloqueia, []);
+  assert.deepEqual(le, []);
+  assert.equal(lerAnuncio("ESCAVADEIRA CAT 320D • Condições: laudo cautelar • Aceito troca • Atendimento 08:00 às 18:00 • Horímetro: 4.500\nR$ 350.000\n" + R).horas, "4.500 h");
+  // a máquina da linha seguinte conserva as próprias horas; só as 6.800 h do trator da troca ficam de fora
+  assert.equal(lerAnuncio("Vendo ou troco em Rio Verde GO por trator até 6.800 h\nEscavadeira Cat 320D\nAno 2018\n4.500 h\nR$ 300.000\n" + R).horas, "4.500 h");
+  // "Vende-se ou troca-se" na mesma linha da cidade não apaga a cidade; sozinho na linha não vira a cidade "Vende"
+  for (const x of ["Vende-se ou troca-se - Rio Verde - GO", "Vende-se ou troca-se, Rio Verde - GO\nESCAVADEIRA CAT 320D\nAno 2018", "Vende-se ou troca-se\nRio Verde - GO"]) assert.equal(lerAnuncio(x).cidadePublica, "Rio Verde - GO", x);
+  assert.equal(lerAnuncio("TRATOR VALTRA BM 125\nVende-se ou troca-se\nHorímetro 3.200\nR$ 150.000").local, "");
+  // custo: 700 trechos "por dinheiro - " seguidos (10.000 caracteres) eram 1,4 s
+  const t0 = Date.now();
+  lerAnuncio(["Escavadeira Cat 320D 2018 - Vendo ou troco " + "por dinheiro - ".repeat(700), "Ano 2018", "4.500 h", "R$ 300.000", R].join("\n"));
+  assert.ok(Date.now() - t0 < 1200);
+});
