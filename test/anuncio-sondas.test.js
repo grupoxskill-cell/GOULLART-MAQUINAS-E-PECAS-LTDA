@@ -1463,3 +1463,47 @@ test('rodada 18 (pós-verificação): slogan com ";" ou "p/" colado, ". Por trat
     [["Hilux 2015 80.000 km", "R$ 280.000", "Rio Verde - GO"], ""]]) { const a = lerAnuncio(linhas.join("\n")); if (a.horas !== horas) falhasKm.push(linhas[0]); }
   assert.deepEqual(falhasKm, []);
 });
+
+test('rodada 19 (pós-verificação): slogan "vendo ou troco por/p/ <qualquer coisa que não seja motivo, preço ou cidade>" nega por padrão; "Condição:" com máquina na troca, caminhão/carro de marca de carro e "100k" de carro seguem a regra', () => {
+  const R = "Rio Verde - GO", H = "ESCAVADEIRA CAT 320D", E = "Escavadeira Cat 320D 2018";
+  const w = (t, ...ls) => [t, ...ls, "R$ 150.000", R].join("\n");
+  const bloqueia = [], le = [];
+  const bloqueiaLinha = (txt, tag) => { const a = lerAnuncio(txt); if (a.horas !== "" || a.ano !== "") bloqueia.push(tag ?? txt); };
+  const leLinha = (txt) => { const a = lerAnuncio(txt); if (a.horas !== "4.500 h" || a.ano !== "2018") le.push(txt); };
+  // "Condição: aceito troca em <máquina>" entre "|" ou "•": as horas depois são da máquina de troca
+  for (const o of ["Ferguson", "Develon DX225", "320D", "Maxion 5130", "Kioti DK4510", "L60", "Hidromek 220", "TYM T433", "Scania R440", "416E"])
+    for (const f of [(x) => `Condição: aceito troca em ${x}`, (x) => `Condição: aceito ${x} na troca`, (x) => `Condição: pago diferença em ${x}`])
+      for (const sep of [" • ", " | "]) bloqueiaLinha(w(H + sep + f(o) + sep + "Horímetro 7.777"), f(o) + sep);
+  // slogan com preposição forte (por, p/, ", por"): só vira slogan quando o que vem depois é motivo, preço, forma de pagamento ou cidade
+  for (const o of ["Ferguson", "Scania", "patrola", "esteira", "Dresser", "Develon", "Kamaz", "Gehl", "Facchini", "Perkins", "Iveco Daily", "uma hidráulica", "rodado"])
+    for (const f of [(x) => `Vendo ou troco por ${x}`, (x) => `Vendo ou troco p/ ${x}`, (x) => `Vendo ou troco, por ${x}`, (x) => `Vende-se ou troca-se por ${x}`]) {
+      bloqueiaLinha(w(H, f(o) + " | Horímetro 7.777"), f(o));
+      bloqueiaLinha(w(H, f(o) + " | Ano 2013 | Horímetro 7.777"), f(o) + " +ano");
+      bloqueiaLinha(w(H, f(o) + " | Com 7.777 horas"), f(o) + " com horas");
+    }
+  for (const l of [
+    "Vendo ou troco p/ 950K | 7.777 h", "Vende-se ou troca-se p/ trator | Horímetro 7.777", "Aceito troca, em Ferguson | Horímetro 7.777", "Aceito troca, em Develon | Horímetro 7.777",
+    "Dou meu caminhão | Ano 2016 | 400.000 km", "Dou caminhão | Ano 2016 | 400.000 km", "Pago com caminhão | Ano 2016 | 400.000 km", "Dou retroescavadeira | 4.500 h",
+    "Dou retroescavadeira de entrada | 4.500 h", "Aceito troca em Champion | Horímetro 7.777", "aceito kioti na troca | horímetro 7.777", "Aceito Ferguson na troca | Horímetro 7.777",
+    "ACEITO MAXION NA TROCA | 7.777 H", "Aceito Troller na troca | 80.000 km", "Aceito Porsche na troca | Km 80.000", "Aceito Jaguar na troca | 80.000 km",
+    "Dou Volvo XC60 de entrada | 80.000 km", "Aceito Volvo XC60 na troca | Ano 2014 | 80.000 km", "Aceito Chery na troca | 80.000 km", "Aceito troca em carro, EC210 | 7.777 h",
+    "Troco por uma hidráulica | 7.777 h", "Aceito troca em rodado | 7.777 h"]) bloqueiaLinha(w(H, l), l);
+  // o que continua lendo: motivo de venda, preço, forma de pagamento, cidade, valor de carro ("100k") e palavras de anúncio
+  for (const l of [
+    "Aceito carro 100k | 4.500 h", "Aceito caminhonete 150k | 4.500 h", "Aceito troca em carro 100k | 4.500 h", "Aceito carro de 80 a 100k | 4.500 h", "Aceito troca em carro avaliado em 100k | 4.500 h",
+    "Aceito troca em carro 100k de volta | 4.500 h", "Aceito troca em carro 100K | 4.500 h", "Aceito Brasília na troca | 4.500 h", "Aceito Prêmio na troca | 4.500 h",
+    "Aceito Sprinter na troca | Horímetro 4.500", "Aceito pix, trabalhou apenas 4.500 horas", "Aceito pix e cartão. Rodou 4.500 horas", "Aceito pix, cartão, possui 4.500 horas",
+    "Aceito pix e cartão. Máquina bem cuidada com 4.500 horas", "Aceito troca, com escritura | Horímetro 4.500", "Aceito troca, com documentos | Horímetro 4.500", "Aceito troca, sem juros | Horímetro 4.500",
+    "ACEITO TROCA, SEM JUROS | HORÍMETRO 4.500", "ACEITO CONSÓRCIO CONTEMPLADO | HORÍMETRO 4.500", "ACEITO TROCA - LAUDO CAUTELAR | HORÍMETRO 4.500", "Aceito troca, por favor | Horímetro 4.500",
+    "Aceito troca em carro com direção hidráulica | 4.500 h", "Vendo ou troco p/urgência | Horímetro 4.500", "Vendo ou troco p/ urgência | Horímetro 4.500", "Vendo ou troco; com urgência | Horímetro 4.500",
+    "Vendo ou troco por motivo de saúde, escavadeira revisada | Horímetro 4.500", "Vendo ou troco por motivo de viagem | Horímetro 4.500", "Vendo ou troco por motivos pessoais | Horímetro 4.500",
+    "Vendo ou troco, em Rio Verde | Horímetro 4.500", "Vendo ou troco em Rio Verde | Horímetro 4.500", "Vendo ou troco em Goiânia | Horímetro 4.500", "Vendo ou troco por dinheiro | Horímetro 4.500",
+    "Vendo ou troco por qualquer proposta | Horímetro 4.500", "Vendo ou troco pelo melhor preço | Horímetro 4.500", "Vendo ou troco na hora | Horímetro 4.500", "Vendo ou troco com urgência | Horímetro 4.500",
+    "Vendo ou troco para investidor | Horímetro 4.500", "Vendo ou troco em ótimo estado | Horímetro 4.500", "Vendo ou troco com garantia | Horímetro 4.500", "Vendo ou troco por 150 mil | Horímetro 4.500",
+    "Vendo ou troco p/ fechar negócio | Horímetro 4.500", "Vendo ou troco por não ter mais uso | Horímetro 4.500", "Vendo ou troco por estar parado | Horímetro 4.500", "Vendo ou troco por herança | Horímetro 4.500",
+    "Vendo ou troco. Por motivo de saúde | Horímetro 4.500", "Vendo ou troco por favor | Horímetro 4.500"]) leLinha(w(E, l));
+  leLinha(w(E, "Vendo ou troco p/urgência", "2018", "4.500 h"));
+  leLinha(w("Vendo ou troco por motivo de viagem - Escavadeira Cat 320D | Ano 2018 | Horímetro 4.500"));
+  assert.deepEqual(bloqueia, []);
+  assert.deepEqual(le, []);
+});
