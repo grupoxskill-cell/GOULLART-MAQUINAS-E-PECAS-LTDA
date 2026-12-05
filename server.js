@@ -76,7 +76,9 @@ async function atender(req, res) {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   // Nada do serviço pode ser embutido em outro site (clickjacking no ADM), e o navegador fica só em HTTPS.
   res.setHeader("X-Frame-Options", "DENY");
-  if (req.headers["x-forwarded-proto"] === "https" || /https/.test(req.headers["cf-visitor"] || "")) {
+  // Recursos do aparelho que o site não usa ficam desligados para qualquer script, inclusive de terceiros.
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), browsing-topics=()");
+  if (process.env.NODE_ENV === "production" || req.headers["x-forwarded-proto"] === "https" || /https/.test(req.headers["cf-visitor"] || "")) {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
   let pathname;
@@ -95,6 +97,9 @@ async function atender(req, res) {
     res.setHeader("Cache-Control", "no-store, private");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+    // Janela do painel isolada de qualquer página que a tenha aberto; respostas do ADM não carregam em outro site.
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     return rotaAdm(req, res, pathname);
   }
   if (pathname === "/api/interesse" && req.method === "POST") return contarInteresse(req, res);
