@@ -1805,3 +1805,122 @@ test('rodada 25 (pós-verificação): "Pego"/"Dou" benignos com forma de pagamen
   lerAnuncio("Vendo ou troco ! p/ levar hoje ".repeat(400) + "| 4.500 h");
   assert.ok(Date.now() - t0 < 2500);
 });
+test('rodada 26 (pós-verificação): "Pego"/"Dou" benignos só valem sem objeto adiante, "pegando" no começo do segmento, "Entrada" nega por padrão com vocabulário de pagamento maior, "| por pix ou <objeto>", "| p/ mais um"', () => {
+  // vazamentos: nada do objeto de troca (ano, horas, km, título) pode sobrar; a máquina à venda é a Escavadeira Cat 320D 2018 com 4.500 h
+  const OBJETO = /case|580|hilux|kia|sportage|pajero|dynapac|ca250|bh ?180|valtra|corsa|gol\b|carreta|s[-/]?10|trator|carro|moto\b|caminh|equipamento|\bbem\b|2008|2010|2012|2014|2015|2016/i;
+  const vaza = [];
+  for (const t of [
+    "Escavadeira Cat 320D\nR$ 480.000\nPego entrada e Kia Sportage 2014 | 80.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 480.000\nPego sinal e Pajero 2012 | 150.000 km\nRio Verde - GO",
+    "Pego pix e Dynapac CA250 2010 | 6.000 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pego entrada e BH 180 2014 | 5.800 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pego pix, cartão e Case 580N 2012 | 9.000 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pego cheque, Case 580N 2012 | 9.000 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pego pix / Case 580N 2012 | 9.000 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pego consórcio; Case 580N 2012 | 9.000 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pego via financiamento - trator Valtra BM 125 2014 | 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Vendo ou troco | pegando trator | 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 480.000\nPegando trator | ano 2014 | 7.777 h\nRio Verde - GO",
+    "Vendo ou troco • pegando trator • 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pegando outro trator | 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Pegando trator | Valtra BM 125\nEscavadeira Cat 320D\nR$ 480.000\nRio Verde - GO",
+    "Dou 10 mil de desconto se levar a carreta 2012 | 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou 10 mil de desconto no Corsa 2008 90.000 km\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou 5 mil de desconto em trator Valtra BM 125 2014 7.777 h\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou 2 mil de brinde, um Gol 2010 80.000 km\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou 10 mil de desconto se levar também o trator Valtra BM 125 2014 | 7.777 h\nEscavadeira Cat 320D\nR$ 480.000\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000 | Entrada: 30% + máquina ano 2012 com 7.777 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000 | Entrada: pix ou máquina de 2012 | 7.777 h\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000 | Entrada: pix ou S-10 2012 | Ano 2012\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000 | Entrada 30% + S/10 2012 | Ano 2012\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000 | Entrada 50 mil + equipamento modelo 2012 | horímetro 7.777\nRio Verde - GO",
+    "Escavadeira Cat 320D\nR$ 400.000 | Entrada 30% + bem ano 2012\nRio Verde - GO",
+    "Vendo ou troco | por pix ou Case 580N 2012\nEscavadeira Cat 320D\nAno 2018\nHorímetro 4.500 h\nR$ 250.000\nRio Verde - GO",
+    "Vendo ou troco | por pix ou Case 580N 2012\nEscavadeira Cat 320D 2018 - 4.500 horas\nR$ 250.000\nRio Verde - GO",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nVendo ou troco | por dinheiro ou trator | 7.777 h",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nVendo ou troco ! por pix e trator | 7.777 h",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nVendo ou troco em Rio Verde GO à vista por pix ou Case 580N 2012 | 7.777 h",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nVendo ou troco / pra Hilux | 90.000 km",
+    "Escavadeira Cat 320D 2018 | Vendo ou troco » pra Hilux | 90.000 km",
+    "Vendo ou troco | p/ mais um Case 580N 2012\nEscavadeira Cat 320D\nAno 2018\nHorímetro 4.500 h\nR$ 250.000\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018\nPego na entrada Hilux 2016 | 90.000 km\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018\nPego na entrada um trator 2012 | 7.777 h\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018\nPego na entrada um carro, moto ou caminhão | Ano 2015 | 90.000 km\nRio Verde - GO",
+  ]) {
+    const a = lerAnuncio(t);
+    if (!["", "2018"].includes(a.ano) || !["", "4.500 h"].includes(a.horas) || OBJETO.test(a.titulo) || !["", "Rio Verde - GO"].includes(a.cidadePublica)) vaza.push(`${JSON.stringify(t)} => ${a.titulo}|${a.ano}|${a.horas}|${a.cidadePublica}`);
+  }
+  assert.deepEqual(vaza, []);
+  // formatos comuns que não podem passar a bloquear: título, ano e horas da máquina continuam
+  const perde = [];
+  for (const t of [
+    "Escavadeira Cat 320D 2018 | Dou garantia e a máquina vai revisada | 4.500 horas\nR$ 480.000\nRio Verde - GO",
+    "Escavadeira Cat 320D\nDou garantia e a máquina vai revisada. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D • Pego e entrego com caminhão prancha • Ano 2018 • 4.500 horas\nR$ 480.000\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 | Pego e entrego de caminhão | 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D 4.500 h, Pego entrada e parcelo em 36x\nAno 2018\nR$ 480.000\nRio Verde - GO",
+    "Escavadeira Cat 320D - 4.500 horas - Pego entrada de 30%\nAno 2018\nRio Verde - GO",
+    "Dou um martelo hidráulico de brinde! Escavadeira Cat 320D 2018 4.500 h\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada facilitada. Máquina revisada | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada R$50.000 | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada 10% + juros de 1,2% ao mês | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada facilitada / Ano 2018 / Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada 30% + saldo em até 60x com carência de 6 meses | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada de R$ 50 mil + financiamento pelo Banco John Deere | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada 30% e saldo em 3 safras | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada 30% + 1ª parcela em 30 dias | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada 30% c/ saldo em 36x | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "ESCAVADEIRA CAT 320D | Entrada com financiamento | Ano 2018 | Horímetro 4.500 h\nR$ 400.000\nRio Verde - GO",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nVendo ou troco | pra investir | Ano 2018 | Horímetro 4.500 h",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nVendo ou troco | pra viajar | Ano 2018 | Horímetro 4.500 h",
+    "Escavadeira Cat 320D\nRio Verde - GO\nR$ 250.000\nAceito troca!! Na região | Ano 2018 | Horímetro 4.500 h",
+    "Escavadeira Cat 320D\nPego todas as formas de pagamento. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Vendo ou troco, pego e entrego. Escavadeira Cat 320D Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nDou 10 mil de desconto. Ano 2018 - 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nVendo ou troco, pego carta de crédito. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D 2018 - 4.500 horas, motor pegando forte\nRio Verde - GO",
+    "Escavadeira Cat 320D\nPego pix e cartão em até 12x. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nDou garantia de 6 meses e levo de carreta. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nDou nota fiscal e o trator pronto. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nVendo ou troco por motivo de saúde. Ano 2018, 4.500 horas\nRio Verde - GO",
+    "Escavadeira Cat 320D\nVende-se ou troca-se / Rio Verde - GO\nAno 2018\nHorímetro 4.500 h",
+    "Escavadeira Cat 320D\nVendo ou troco em Rio Verde GO à vista por pix | Ano 2018 | Horímetro 4.500 h",
+  ]) {
+    const a = lerAnuncio(t);
+    if (a.titulo.replace(/ 2018$/, "").toLowerCase() !== "escavadeira cat 320d" || a.ano !== "2018" || a.horas !== "4.500 h") perde.push(`${JSON.stringify(t)} => ${a.titulo}|${a.ano}|${a.horas}`);
+  }
+  assert.deepEqual(perde, []);
+  // "/" e "»" depois do slogan valem como o pipe: a preposição seguida de objeto bloqueia e o dado seguinte é do objeto
+  for (const l of ["Vendo ou troco / pra Case 580N 2012 | 9.000 h", "Vendo ou troco » pra Dynapac CA250 2010 | 6.000 h", "Vendo ou troco / pra um trator Valtra BM 125 2014 | 7.777 h", "Vendo ou troco » pra Hilux | 90.000 km", "Vendo ou troco / pra Corsa 2008 | 90.000 km"]) for (const t of [`${l}\nEscavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO`, `Escavadeira Cat 320D 2018 | ${l}\nRio Verde - GO`]) {
+    const a = lerAnuncio(t);
+    assert.ok(["", "2018"].includes(a.ano) && ["", "4.500 h"].includes(a.horas) && !OBJETO.test(a.titulo), t);
+  }
+  for (const sp of ["/", "»", "→", "►"]) for (const f of ["pra investir", "por motivo de saúde", "p/ urgência", "por pix", "pra levar hoje", "por favor"]) {
+    const a = lerAnuncio(`Escavadeira Cat 320D 2018 | Vendo ou troco ${sp} ${f} | 4.500 h\nRio Verde - GO`);
+    assert.deepEqual([a.ano, a.horas], ["2018", "4.500 h"], `${sp} ${f}`);
+  }
+  // " - " separa o título depois de "Dou <benigno>" e de "Vendo ou troco | pra investir"
+  for (const t of [
+    "Dou garantia - Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO", "Dou um guincho de brinde - Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Dou um martelo hidráulico de brinde - Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO", "Dou todos os documentos - Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+    "Vendo ou troco | pra investir - Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO", "Vendo ou troco | pra viajar - Escavadeira Cat 320D 2018 - 4.500 horas\nRio Verde - GO",
+  ]) {
+    const a = lerAnuncio(t);
+    assert.deepEqual([a.titulo, a.ano, a.horas], ["Escavadeira Cat 320D 2018", "2018", "4.500 h"], t);
+  }
+  // com artigo depois do traço o objeto continua sendo objeto
+  for (const t of ["Dou garantia - um Corsa 2008 90.000 km\nEscavadeira Cat 320D\nRio Verde - GO", "Dou garantia - meu Corsa 2008 | 90.000 km\nEscavadeira Cat 320D\nRio Verde - GO"]) {
+    const a = lerAnuncio(t);
+    assert.deepEqual([a.ano, a.horas], ["", ""], t);
+  }
+  // a pá carregadeira com horas antes do "Pego entrada" mantém ano e horas
+  const pa = lerAnuncio("Pá Carregadeira Cat 950H 2019\n8.506 horas - Pego entrada de 30%\nLondrina - PR");
+  assert.deepEqual([pa.titulo, pa.ano, pa.horas, pa.cidadePublica], ["Pá Carregadeira Cat 950H 2019", "2019", "8.506 h", "Londrina - PR"]);
+  // custo: "Pego pix e", "Dou 10 mil de desconto", "Entrada" e "pegando" encadeados
+  const t0 = Date.now();
+  lerAnuncio("Vendo ou troco. " + "Pego pix e ".repeat(1500) + "trator | 7.777 h");
+  lerAnuncio("ESCAVADEIRA CAT 320D\n" + "Dou 10 mil de desconto e ".repeat(1200) + "| 7.777 h");
+  lerAnuncio("ESCAVADEIRA CAT 320D | " + "Entrada 30% e saldo em 36x. ".repeat(900) + "| Horímetro 4.500");
+  lerAnuncio("Vendo ou troco | pegando ".repeat(500) + "trator | 4.500 h");
+  assert.ok(Date.now() - t0 < 2500);
+});
